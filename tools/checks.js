@@ -858,6 +858,17 @@ window.runChecks = async function () {
       vals.every(x => x >= 0.35 && x <= 0.65) && srcs.size === 12 && byCode && before && after && book && recipe,
       `phủ ${(Math.min(...vals) * 100).toFixed(0)}–${(Math.max(...vals) * 100).toFixed(0)}%, ${srcs.size}/12, code ${byCode}, HUD ${before}/${after}, sổ ${book}, công thức ${recipe}`);
   }
+  { // ---- V9-4 (T3): trăng khuyết ----
+    const has = typeof moonImg === 'function'; let wide = 99, diff = 0; const imgs = new Set();
+    if (has) { wide = 0; for (let t = 1; t <= 4; t++) {
+      const c = moonImg(t), d = c.getContext('2d').getImageData(0, 0, 40, 40).data; imgs.add(c.toDataURL());
+      for (let y = 0; y < 40; y++) for (let x = 0; x < 40; x++) if (d[(y * 40 + x) * 4 + 3] > 100) wide = Math.max(wide, Math.hypot(x + 0.5 - 20, y + 0.5 - 20) / 2);
+    } diff = imgs.size; }
+    const b = WEAPONS.orbit.base, same = b.dmg === 7 && b.count === 2 && b.radius === 62 && b.spin === 3 && b.r === 8 && b.hitCd === 0.45;
+    const txt = [WEAPONS.orbit.desc, ...WEAPONS.orbit.levels.map(l => l.d), COUNT_NAMES.orbit, EVOLUTIONS.orbit.desc].join(' ');
+    ok('V9-4', '4.1 Trăng khuyết 4 bậc khác nhau, không rộng hơn vùng trúng (8) quá 2 đơn vị; chỉ số không đổi; chữ không còn "cầu"/"lưỡi"',
+      has && wide <= 10 && diff === 4 && same && !/cầu|lưỡi/i.test(txt), `rộng ${wide.toFixed(1)}, ${diff}/4 hình, chỉ số ${same}, chữ ${!/cầu|lưỡi/i.test(txt)}`);
+  }
   SFX.intensity = 0; SFX.ducked = false; SFX.lowMix = false; SFX.applyVolumes();
   G.enemies.clear(); G.boss = null; G.zones.length = 0;
   CFG.hints.on = true;

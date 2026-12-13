@@ -288,15 +288,15 @@ const WEAPONS = {
     },
   },
   orbit: {
-    name: 'Vòng Huyết Nguyệt', icon: '◐', desc: 'Cầu máu xoay quanh người, chém quái chạm phải',
+    name: 'Vòng Huyết Nguyệt', icon: '◐', desc: 'Trăng khuyết xoay quanh người, chém quái chạm phải',
     base: { dmg: 7, count: 2, radius: 62, spin: 3, r: 8, hitCd: 0.45, ang: 0 },
     levels: [
-      { d: '+1 cầu',                          f: s => s.count++ },
+      { d: '+1 trăng',                          f: s => s.count++ },
       { d: '+30% sát thương',                 f: s => s.dmg *= 1.3 },
       { d: '+20% bán kính và tốc độ xoay',    f: s => { s.radius *= 1.2; s.spin *= 1.2; }, ms: 'Trăng Tròn' },
-      { d: '+1 cầu',                          f: s => s.count++ },
+      { d: '+1 trăng',                          f: s => s.count++ },
       { d: '+30% sát thương',                 f: s => s.dmg *= 1.3 },
-      { d: '+1 cầu',                          f: s => s.count++ },
+      { d: '+1 trăng',                          f: s => s.count++ },
       { d: '+40% sát thương, xoay nhanh hơn', f: s => { s.dmg *= 1.4; s.spin *= 1.25; }, ms: 'Cuồng Nguyệt' },
     ],
     update(w, p, dt) {
@@ -568,7 +568,7 @@ CFG.attract = { enemies: 7, drift: 0.05, range: 260 };   // menu: số quái lan
 
 const EVOLUTIONS = {
   bolt:      { passive: 'might', name: 'Huyết Vũ',     desc: '+2 tiễn, hồi chiêu -25%. Tiễn vỡ thành 2 mảnh khi trúng',   apply: w => { w.count += 2; w.cd *= 0.75; } },
-  orbit:     { passive: 'area',  name: 'Nguyệt Thực',  desc: 'Thêm vòng ngoài 3 lưỡi xoay ngược, chém nhanh hơn',         apply: w => { w.hitCd = 0.36; } },
+  orbit:     { passive: 'area',  name: 'Nguyệt Thực',  desc: 'Thêm vòng ngoài 3 trăng xoay ngược, chém nhanh hơn',         apply: w => { w.hitCd = 0.36; } },
   lightning: { passive: 'haste', name: 'Thiên Lôi',    desc: 'Mỗi tia sét nảy sang 3 quái gần đó',                         apply: w => { w.cd *= 0.85; } },
   knife:     { passive: 'swift', name: 'Vạn Đao',      desc: 'Dao xuyên vô hạn và bay ngược về tay',                       apply: w => { w.pierce = 99; } },
   aura:      { passive: 'regen', name: 'Huyết Trường', desc: 'Vùng rộng và độc hơn; quái chết trong vùng hồi máu cho bạn', apply: w => { w.radius *= 1.25; w.dmg *= 1.5; } },
@@ -636,7 +636,7 @@ const STAT_LABELS = {
   tick: ['Nhịp độc', v => v.toFixed(2) + 's'], slow: ['Làm chậm', v => Math.round(v * 100) + '%'], maxR: ['Bán kính sóng', v => Math.round(v)],
   kb: ['Lực đẩy', v => v.toFixed(1)],
 };
-const COUNT_NAMES = { bolt: 'Số tiễn', orbit: 'Số cầu', lightning: 'Số tia sét', knife: 'Số dao', nova: 'Số sóng' };
+const COUNT_NAMES = { bolt: 'Số tiễn', orbit: 'Số trăng', lightning: 'Số tia sét', knife: 'Số dao', nova: 'Số sóng' };
 CFG.tierColors = ['#6d4a20', '#4dc3ff', '#c86bff', '#ffd166']; // viền ô vũ khí trên HUD theo bậc 1..4
 
 const UPGRADES = [

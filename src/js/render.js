@@ -855,17 +855,32 @@ function lerpOut() {
   for (const k of LERP_POOLS) for (const o of G[k].items) { o.x = o.rx; o.y = o.ry; }
 }
 
-/* Vòng Huyết Nguyệt theo bậc (WEAPON_LOOK.orbit): bậc 1 lưỡi trơn; bậc 2 mỗi lưỡi kéo theo một cung mờ (dài thêm mỗi cấp);
-   bậc 3 thêm vòng liền mờ trên quỹ đạo và lưỡi sáng hơn (quầng cộng sáng). */
+/* Trăng khuyết của Vòng Huyết Nguyệt (V9 T3), vẽ sẵn theo bậc: ảnh 40×40, tâm (20, 20), lưng trăng hướng +x,
+   2 px ảnh = 1 đơn vị khi bán kính trúng là 8. Hình không rộng quá vùng trúng 2 đơn vị. */
+const MOON_PX = 40, MOONS = {};
+function moonImg(tier) {
+  if (MOONS[tier]) return MOONS[tier];
+  const c = MOONS[tier] = document.createElement('canvas'); c.width = c.height = MOON_PX;
+  const g = c.getContext('2d'), L = WEAPON_LOOK.orbit.tiers[tier - 1], R = tier === 1 ? 15 : 17, cut = tier === 1 ? 0.84 : 0.74;
+  g.translate(MOON_PX / 2, MOON_PX / 2); g.rotate(Math.PI);
+  const shape = (r, col, edge, w) => { crescent(g, r, r * cut, r * 0.6); g.fillStyle = col; g.fill(); if (edge) { g.lineWidth = w; g.strokeStyle = edge; g.stroke(); } };
+  shape(R, L.col, tier === 4 ? L.col2 : '#1a0c28', 2);
+  g.strokeStyle = tier === 4 ? '#c44dff' : L.col2; g.lineWidth = tier === 1 ? 1.5 : 2.5;   // gờ sáng dọc lưng trăng
+  g.beginPath(); g.arc(0, 0, R - 3.5, Math.PI - 0.9, Math.PI + 0.9); g.stroke();
+  if (tier === 3) { g.strokeStyle = '#ffffff'; g.lineWidth = 1.5; g.beginPath(); g.arc(0, 0, R - 5.5, Math.PI - 0.6, Math.PI + 0.6); g.stroke(); }   // lõi sáng
+  return c;
+}
+/* Vòng Huyết Nguyệt theo bậc (WEAPON_LOOK.orbit): bậc 1 trăng mảnh; bậc 2 mỗi trăng kéo theo một cung mờ (dài thêm mỗi cấp);
+   bậc 3 thêm vòng liền mờ trên quỹ đạo và lõi sáng; bậc 4 (Nguyệt Thực) tím sẫm viền vàng, thêm vòng ngoài xoay ngược. */
 function drawOrbit(p) {
   const w = p.weapons.orbit; if (!w) return;
   const fa = SETTINGS.fxAlpha;
   const r = w.r * Math.sqrt(p.mArea), L = weaponLook(w), arc = L.arc ? L.arc + lookStep(w) * L.grow : 0;
-  const spr = Assets.get('orb'), rings = orbitRings(w, p);
+  const moon = moonImg(weaponTier(w)), s = MOON_PX / 2 * r / 8, rings = orbitRings(w, p);
   ctx.lineCap = 'round';
   rings.forEach(([n, ang, R], ri) => {
     if (L.ring) { ctx.globalAlpha = L.ring * fa; ctx.strokeStyle = L.col; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(p.x, p.y, R, 0, TAU); ctx.stroke(); }
-    if (arc) { // cung kéo sau mỗi lưỡi: phía ngược chiều xoay (vòng ngoài của Nguyệt Thực xoay ngược)
+    if (arc) { // cung kéo sau mỗi trăng: phía ngược chiều xoay (vòng ngoài của Nguyệt Thực xoay ngược)
       const dir = ri ? Math.sign(CFG.evo.orbit2.spin) : 1;
       ctx.strokeStyle = L.col;
       ctx.globalAlpha = 0.24 * fa; ctx.lineWidth = r * 0.9; ctx.beginPath();
@@ -880,16 +895,8 @@ function drawOrbit(p) {
   for (const [n, ang, R] of rings) for (let i = 0; i < n; i++) {
     const a = ang + i * TAU / n, x = p.x + Math.cos(a) * R, y = p.y + Math.sin(a) * R;
     ctx.globalAlpha = fa;
-    if (spr) { // kiếm ngọc đỏ, mũi kiếm hướng ra ngoài
-      ctx.fillStyle = L.glow ? '#c44dff40' : '#b020ff26'; circle(ctx, x, y, r + (L.glow ? 6 : 4));
-      const sh = sheetFor(spr, 'item', 1), q = sh.cells.get(spr.meta.anims.idle.frames[0]);
-      drawFrame(ctx, sh.cv, q, x, y, a + spr.meta.rotate, false);
-      if (L.glow) { ctx.globalAlpha = 0.35 * fa; drawFrame(ctx, sh.white, q, x, y, a + spr.meta.rotate, false); } // bậc 3: lưỡi sáng hơn
-      continue;
-    }
-    ctx.fillStyle = '#b020ff30'; circle(ctx, x, y, r + 5);
-    ctx.fillStyle = L.col; circle(ctx, x, y, r);
-    ctx.fillStyle = L.col2; circle(ctx, x - r * 0.3, y - r * 0.3, r * 0.4);
+    ctx.fillStyle = L.glow ? '#c44dff40' : '#b020ff26'; circle(ctx, x, y, r + (L.glow ? 6 : 4));
+    ctx.save(); ctx.translate(x, y); ctx.rotate(a); ctx.drawImage(moon, -s / 2, -s / 2, s, s); ctx.restore();   // lưng trăng hướng ra ngoài
   }
   ctx.globalAlpha = 1;
 }

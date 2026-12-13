@@ -3,6 +3,7 @@
    Dùng trong console của trang game:
      const s = document.createElement('script'); s.src = '../tools/balance-bot.js'; document.body.append(s);
      runBot()            // chơi 1 ván giả lập (tối đa 15 phút game), trả về báo cáo
+     runBot({ altar: true })   // V9 T4: biết đi tới bàn thờ và đứng chờ khi chỗ đó còn thoáng; báo cáo thêm altars
    Bot phản xạ 12 lần/giây: né quái, đạn, vùng nổ, vạch lao của boss; đi nhặt ngọc/vật phẩm/phá thùng khi an toàn;
    chọn thẻ: vũ khí trước, rồi bị động phòng thủ/sát thương. Đây là người chơi "khá", không phải người chơi giỏi. */
 window.runBot = function (opts = {}) {
@@ -26,6 +27,8 @@ window.runBot = function (opts = {}) {
     const src = ENEMIES[src0] && ENEMIES[src0].boss ? 'boss' : src0;
     rec.src[src] = (rec.src[src] || 0) + lost;
   };
+  const origAltar = useAltar; rec.altars = {};
+  window.useAltar = A => { rec.altars[A.kind] = (rec.altars[A.kind] || 0) + 1; origAltar(A); };
   let lastBoss = null, bossStart = 0;
   try {
     for (let s = 0; s < maxT * react; s++) {
@@ -47,8 +50,11 @@ window.runBot = function (opts = {}) {
       let best = null, bd = 380 * 380;
       for (const g of G.gems.items) { const d2 = ((g.x - P.x) ** 2 + (g.y - P.y) ** 2) * (g.kind === 'xp' ? 1 : 0.15); if (d2 < bd) { bd = d2; best = g; } }
       for (const e of G.enemies.items) if (e.prop && !e.dead) { const d2 = ((e.x - P.x) ** 2 + (e.y - P.y) ** 2) * 0.5; if (d2 < bd) { bd = d2; best = e; } }
+      const alt = opts.altar && G.altar && !G.altar.used ? G.altar : null, atAltar = alt && Math.hypot(alt.x - P.x, alt.y - P.y) < CFG.altar.r * 0.7;
+      if (alt) best = atAltar ? null : alt;
       if (best && near < 3) { const d = Math.hypot(best.x - P.x, best.y - P.y) || 1; fx += (best.x - P.x) / d * 1.2; fy += (best.y - P.y) / d * 1.2; }
       const a = s * 0.003; fx += Math.cos(a) * 0.25; fy += Math.sin(a) * 0.25;
+      if (atAltar && !near && !G.zones.some(z => Math.hypot(P.x - z.x, P.y - z.y) < z.r + 25)) fx = fy = 0;   // trong vòng và chưa có quái sát bên: đứng yên
       const ks = [], l = Math.hypot(fx, fy) || 1;
       if (fx / l > 0.38) ks.push('KeyD'); if (fx / l < -0.38) ks.push('KeyA'); if (fy / l > 0.38) ks.push('KeyS'); if (fy / l < -0.38) ks.push('KeyW');
       let danger = G.zones.some(z => z.t < 0.3 && Math.hypot(P.x - z.x, P.y - z.y) < z.r + P.r);
@@ -70,7 +76,7 @@ window.runBot = function (opts = {}) {
       if (opts.stopWave && G.wave.i >= opts.stopWave) break;                                             // dừng khi tới đợt (chỉ số từ 0)
       if (G.state !== 'play') break;
     }
-  } finally { setKeys([]); window.hurtPlayer = origHurt; }
+  } finally { setKeys([]); window.hurtPlayer = origHurt; window.useAltar = origAltar; }
   rec.end = { state: G.state, won: G.won, t: Math.round(G.t), wave: G.wave.i + 1, phase: G.wave.phase, lvl: G.level, kills: G.kills, hpLeft: Math.round(G.player.hp) };
   rec.dmgByMin = Array.from(rec.dmgByMin, x => Math.round(x || 0));
   for (const k in rec.src) rec.src[k] = Math.round(rec.src[k]);

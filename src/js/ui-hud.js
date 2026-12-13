@@ -185,11 +185,12 @@ function setBossName(name) { $('bossName').textContent = name.toUpperCase(); }
    Chỉ dựng lại khi cấp đổi (renderOwned gọi từ choose/give/resetWorld), không có việc DOM mỗi khung. */
 let ownedSeen = {}, ownedFor = null;
 function chip(u, l, cls) {
-  const s = document.createElement('span'); s.className = 'chip ' + cls; s.title = `${u.name} — cấp ${l}`;
-  s.append(iconEl(u.id, u.icon));
+  const s = document.createElement('span'); s.className = 'chip ' + cls;
+  const w = u.kind === 'weapon' && G.player.weapons[u.id];
+  s.title = w && w.evo ? `${EVOLUTIONS[u.id].name} — đã tiến hoá` : `${u.name} — cấp ${l}`;
+  s.append(w ? weaponIcon(u.id, w.evo) : iconEl(u.id, u.icon));
   const i = document.createElement('i'); i.textContent = l >= 9 ? '★' : l; s.append(i);
   if (l >= 9) s.classList.add('evo');
-  const w = u.kind === 'weapon' && G.player.weapons[u.id];
   if (w) {
     s.style.borderColor = CFG.tierColors[weaponTier(w) - 1];
     const pp = document.createElement('b'); pp.className = 'pp';

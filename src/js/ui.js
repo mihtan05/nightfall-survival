@@ -8,8 +8,8 @@ function renderPause() {
   const p = G.player, equip = $('pEquip'); equip.replaceChildren();
   const add = (u, l) => {
     const r = document.createElement('div'); r.className = 'it';
-    r.append(iconEl(u.id, u.icon));
     const evo = l >= 9 && EVOLUTIONS[u.id];
+    r.append(evo ? weaponIcon(u.id, true) : iconEl(u.id, u.icon));
     r.append(evo ? EVOLUTIONS[u.id].name : u.name);
     const b = document.createElement('b'); b.textContent = evo ? '★' : 'Lv ' + l; r.append(b); equip.append(r);
     if (u.kind !== 'weapon') return;

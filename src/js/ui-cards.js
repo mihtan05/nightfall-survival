@@ -60,9 +60,10 @@ function statDiff(id, w, f) {
 function evoRecipe(id, wl, pl) {
   const E = EVOLUTIONS[id]; if (!E) return null;
   const P = PASSIVES.find(x => x.id === E.passive), need = CFG.evo.passiveLvl, d = mkEl('div', 'recipe');
-  const part = (key, glyph, txt, ok) => { const s = mkEl('span', 'rp' + (ok ? ' ok' : '')); s.append(iconEl(key, glyph), mkEl('b', '', txt)); return s; };
-  d.append(part(id, WEAPONS[id].icon, `${Math.min(wl, 8)}/8`, wl >= 8), mkEl('span', 'op', '+'),
-    part(P.id, P.icon, `${Math.min(pl, need)}/${need}`, pl >= need), mkEl('span', 'op', '→'), mkEl('span', 'rn' + (wl >= 8 && pl >= need ? ' ok' : ''), E.name));
+  const part = (ic, txt, ok) => { const s = mkEl('span', 'rp' + (ok ? ' ok' : '')); s.append(ic, mkEl('b', '', txt)); return s; };
+  const res = mkEl('span', 'rn' + (wl >= 8 && pl >= need ? ' ok' : '')); res.append(weaponIcon(id, true), E.name);
+  d.append(part(weaponIcon(id, false), `${Math.min(wl, 8)}/8`, wl >= 8), mkEl('span', 'op', '+'),
+    part(iconEl(P.id, P.icon), `${Math.min(pl, need)}/${need}`, pl >= need), mkEl('span', 'op', '→'), res);
   d.title = `Tiến hoá ${E.name}: ${WEAPONS[id].name} cấp 8 + ${P.name} cấp ${need}`;
   return d;
 }
@@ -91,7 +92,7 @@ function renderCards() {
     const lvDef = u.kind === 'weapon' && next >= 2 ? WEAPONS[u.id].levels[next - 2] : null, ms = lvDef && lvDef.ms;
     const b = mkEl('button', 'card' + (u.kind === 'weapon' ? ' weapon' : u.kind === 'evo' ? ' evo' : '') + (ms ? ' ms' : ''));
     b.innerHTML = `<span class="key">${idx + 1}</span><div class="top"><div class="ic"></div><div><div class="nm"></div><div class="lv ${cur ? '' : 'new'}"></div></div></div>`;
-    b.querySelector('.ic').append(iconEl(u.id, u.icon));
+    b.querySelector('.ic').append(u.kind === 'evo' ? weaponIcon(u.id, true) : iconEl(u.id, u.icon));
     b.querySelector('.nm').textContent = u.name;
     b.querySelector('.lv').textContent = u.kind === 'evo' ? `TIẾN HOÁ · ${WEAPONS[u.id].name}` : u.kind === 'item' ? 'Vật phẩm' : cur ? `Cấp ${cur} → ${next}`
       : u.kind === 'weapon' ? `Vũ khí mới ${nW + 1}/${CFG.slots.weapons}` : `Bị động mới ${nP + 1}/${CFG.slots.passives}`;
@@ -150,7 +151,7 @@ function upgradeCue(u) {
   if (u.kind === 'evo') SFX.play('evolve'); else if ((w.lv || 1) === CFG.tiers.t2 || (w.lv || 1) === CFG.tiers.t3) SFX.play('tierUp');
   const f = addFx('ring', p.x, p.y, CFG.upgradeCue.ringLife); f.maxR = CFG.upgradeCue.ring; f.color = weaponLook(w).col;
   const el = document.createElement('div'); el.className = 'upfloat'; el.style.setProperty('--c', weaponLook(w).col);
-  el.append(iconEl(u.id, WEAPONS[u.id].icon)); document.getElementById('hud').append(el);
+  el.append(weaponIcon(u.id, w.evo)); document.getElementById('hud').append(el);
   setTimeout(() => el.remove(), 1000);
 }
 
@@ -169,7 +170,7 @@ function renderDmgList(el) {
   for (const r of rows) {
     const row = document.createElement('div'); row.className = 'dmgrow';
     row.innerHTML = `<span class="ic"></span><span class="nm"></span><span class="bar"><i></i></span><b></b><small></small>`;
-    row.querySelector('.ic').append(iconEl(r.u.id, r.u.icon));
+    row.querySelector('.ic').append(weaponIcon(r.u.id, p.weapons[r.u.id].evo));
     row.querySelector('.nm').textContent = r.u.name;
     row.querySelector('i').style.width = (r.d / tot * 100).toFixed(1) + '%';
     row.querySelector('b').textContent = fmtNum(r.d) + ' · ' + Math.round(r.d / tot * 100) + '%';

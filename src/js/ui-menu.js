@@ -215,7 +215,7 @@ function spriteIcon(kind, size = 40) {
 }
 function bookIcon(k) {
   if (k.startsWith('w:')) return iconEl(k.slice(2), WEAPONS[k.slice(2)].icon);
-  if (k.startsWith('evo:')) return iconEl(k.slice(4), WEAPONS[k.slice(4)].icon);
+  if (k.startsWith('evo:')) return weaponIcon(k.slice(4), true);
   if (ITEMS[k]) return iconEl('i_' + k, ITEMS[k].name[0]);
   if (k.startsWith('skin:')) return spriteIcon(SKINS[k.slice(5)].sprite);
   return spriteIcon(k);

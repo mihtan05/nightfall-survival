@@ -187,7 +187,8 @@ kbd{background:#000;border:1px solid var(--line);border-radius:4px;padding:1px 6
 .recipe .rp.ok{opacity:1;border-color:var(--gold)}
 .recipe .rp img{width:18px;height:18px}
 .recipe .rp b{font-weight:normal;color:var(--text)}
-.recipe .rn{color:#9c8a5a}
+.recipe .rn{display:inline-flex;align-items:center;gap:3px;color:#9c8a5a}
+.recipe .rn img{width:20px;height:20px}
 .recipe .rn.ok{color:var(--gold)}
 @keyframes cardIn{from{opacity:0;transform:translateY(14px) scale(.96)}to{opacity:1;transform:none}}
 .cards.locked .card{pointer-events:none;filter:saturate(.6)}

@@ -840,6 +840,24 @@ window.runChecks = async function () {
       moved && same(back) && same(quiet),
       `ngang ×${hor.w.toFixed(2)}, dọc ×${ver.h.toFixed(2)}, bị đánh ${f(hurt)}, lên cấp ${f(lvl)}, sau 0,5 s ${f(back)}, giảm loé ${f(quiet)}${live ? '' : ' (máy bật reduced-motion: chỉ kiểm không đổi)'}`);
   }
+  { // ---- V9-3 (T2): icon vũ khí ----
+    const ids = Object.keys(WEAPONS), keys = [...ids, ...ids.map(i => 'evo:' + i)], cover = {}, srcs = new Set();
+    for (const k of keys) {
+      if (!ICONS[k]) { cover[k] = 0; continue; }
+      const im = new Image(); im.src = ICONS[k]; await im.decode(); srcs.add(ICONS[k]);
+      const c = document.createElement('canvas'); c.width = c.height = 32; const g = c.getContext('2d'); g.drawImage(im, 0, 0);
+      const d = g.getImageData(0, 0, 32, 32).data; let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i] > 60) n++;
+      cover[k] = n / 1024;
+    }
+    const byCode = keys.every(k => ICON_SPEC[k] && ICON_SPEC[k][0] === 'draw');   // không lấy từ atlas → không "bẩn" canvas trên file://
+    fresh(); v.give('knife', 1); const img = () => document.querySelector('#hud .chip.w[title^="Dao Bạc"], #hud .chip.w[title^="Vạn Đao"]').querySelector('img');
+    const before = img().src === ICONS.knife; v.evolve('knife'); const after = img().src === ICONS['evo:knife'];
+    const book = bookIcon('evo:knife').src === ICONS['evo:knife'], recipe = !!evoRecipe('knife', 8, 3).querySelector('.rn img');
+    const vals = Object.values(cover);
+    ok('V9-3', '3.1 12 icon vũ khí vẽ bằng code, phủ 35–65% ô, không trùng; tiến hoá thì HUD, sổ tay, công thức dùng icon mới',
+      vals.every(x => x >= 0.35 && x <= 0.65) && srcs.size === 12 && byCode && before && after && book && recipe,
+      `phủ ${(Math.min(...vals) * 100).toFixed(0)}–${(Math.max(...vals) * 100).toFixed(0)}%, ${srcs.size}/12, code ${byCode}, HUD ${before}/${after}, sổ ${book}, công thức ${recipe}`);
+  }
   SFX.intensity = 0; SFX.ducked = false; SFX.lowMix = false; SFX.applyVolumes();
   G.enemies.clear(); G.boss = null; G.zones.length = 0;
   CFG.hints.on = true;

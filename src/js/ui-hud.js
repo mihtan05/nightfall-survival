@@ -12,7 +12,7 @@ const ui = {
 // C2: HUD co giãn: hệ số --ui theo màn (1280×720 = 1), không nhỏ hơn 1 (điện thoại giữ nguyên), tối đa 2
 function uiScale() { document.documentElement.style.setProperty('--ui', (clamp(Math.min(innerHeight / 720, innerWidth / 1280), 1, 2) * (SETTINGS.big ? 1.2 : 1)).toFixed(3)); }
 uiScale(); addEventListener('resize', uiScale);
-const ITEM_BUFFS = ['shield', 'speed', 'rage', 'xp2'];
+const ITEM_BUFFS = ['shield', 'speed', 'rage', 'xp2', 'bless', 'pact'];
 let hudCache = '', buffCache = '', dashCache = -1;
 
 function updateHud() {
@@ -57,8 +57,8 @@ function updateHud() {
   if (bkey !== buffCache) {
     buffCache = bkey;
     ui.buffs.replaceChildren(...list.map(([k, t]) => {
-      const d = document.createElement('div'); d.className = 'buff' + (t < 3 ? ' low' : ''); d.title = ITEMS[k].name;
-      d.append(iconEl('i_' + k, ITEMS[k].name[0]));
+      const d = document.createElement('div'); d.className = 'buff' + (t < 3 ? ' low' : ''); d.title = (ITEMS[k] || ALTARS[k]).name;
+      d.append(iconEl('i_' + k, d.title[0]));
       const n = document.createElement('b'); n.textContent = k === 'shield' ? `${p.shieldHits}` : Math.ceil(t); d.append(n);
       return d;
     }));

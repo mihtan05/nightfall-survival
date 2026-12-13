@@ -949,6 +949,57 @@ function drawProps(camX, camY, wi, t) {
   }
 }
 
+/* Bàn thờ (V9 T4): bệ đá hai bậc + tinh thể nổi (ICON_DRAW[kind]). Vẽ dưới quái; vòng đứng, nhãn, mũi tên ở drawAltarUI. */
+const altarCvs = {};
+function altarImg(kind) {
+  if (altarCvs[kind]) return altarCvs[kind];
+  const c = altarCvs[kind] = document.createElement('canvas'), g = c.getContext('2d');
+  if (kind === 'base') {
+    c.width = 52; c.height = 36; soil(g, 26, 25, 25, 10, '#0806058c', 5);
+    for (const [y, w, h] of [[15, 21, 8], [6, 14, 8]]) {   // bậc dưới, bậc trên: mặt trên sáng, mặt trước tối
+      const o = k => [26 - w - k, y - k, 26 + w + k, y - k, 26 + w + 3 + k, y + h + 8 + k, 26 - w - 3 - k, y + h + 8 + k];
+      ppoly(g, STONE.line, o(1)); ppoly(g, STONE.top, o(0)); rects(g, STONE.face, [[23 - w, y + h, w * 2 + 6, 8]]); rects(g, STONE.dark, [[23 - w, y + h + 6, w * 2 + 6, 2], [26 + w - 5, y + h, 8, 8]]);
+    }
+    pline(g, STONE.line, [10, 24, 13, 27, 12, 30], 1); pline(g, STONE.line, [38, 15, 36, 18], 1);
+  } else { c.width = c.height = 64; g.scale(2, 2); ICON_DRAW[kind](g); }
+  return c;
+}
+function drawAltar() {
+  const A = G.altar; if (!A) return;
+  ctx.drawImage(altarImg('base'), A.x - 26, A.y - 14);
+  if (A.used) return;   // Thách đấu đã nhận: tinh thể tan, chờ tinh anh tới
+  const y = A.y - 28 + (calm() ? 0 : Math.sin(G.t * 2.5) * 2);
+  ctx.globalAlpha = 0.35; ctx.fillStyle = ALTARS[A.kind].color; ellipse(ctx, A.x, A.y - 3, 9, 3.5); ctx.globalAlpha = 1;   // ánh tinh thể hắt lên mặt bệ
+  ctx.imageSmoothingEnabled = true; ctx.drawImage(altarImg(A.kind), A.x - 12, y - 12, 24, 24); ctx.imageSmoothingEnabled = false;
+}
+/* Phần chỉ dẫn, vẽ trên lớp ánh sáng. Vòng luôn là nét LIỀN, không tô nền: nét đứt + đỏ chỉ dành cho vùng nguy hiểm. */
+function drawAltarUI(p, camX, camY) {
+  const C = CFG.altar, A = G.altar, out = o => o.x < camX || o.x > camX + VW || o.y < camY || o.y > camY + VH;
+  const ring = (x, y, r, col, a, w, k = 1) => { ctx.globalAlpha = a; ctx.strokeStyle = col; ctx.lineWidth = w; ctx.beginPath(); ctx.arc(x, y, r, -Math.PI / 2, -Math.PI / 2 + TAU * k); ctx.stroke(); ctx.globalAlpha = 1; };
+  for (const e of G.enemies.items) if (e.prize && !e.dead && out(e)) drawArrow(p, e.x, e.y, ALTARS.duel.color);
+  if (!A) return;
+  const D = ALTARS[A.kind];
+  if (A.used) { const k = clamp(A.t / C.duel.tele, 0, 1); ring(A.sx, A.sy, 8 + 26 * k, D.color, 0.9, 2); return; }   // chỗ tinh anh sắp hiện ra: vòng vàng co lại
+  if (out(A)) { drawArrow(p, A.x, A.y, D.color); return; }
+  ring(A.x, A.y, C.r, D.color, SETTINGS.clear ? 0.8 : 0.45, 1);
+  if (A.k > 0) ring(A.x, A.y, C.r, D.color, 1, 3, A.k);
+  if (Math.hypot(p.x - A.x, p.y - A.y) > C.show) return;
+  const u = VW / W, fs = Math.max(6, 14 * u);   // cùng cỡ chữ tối thiểu với drawTexts
+  ctx.textAlign = 'center';
+  [[D.name, 1.4, D.color, fs * 1.15], [D.desc, 1, '#ffffff', 0]].forEach(([t, k, col, up]) => {
+    ctx.font = `${(fs * k).toFixed(1)}px VT323, ui-monospace, monospace`;
+    const h = ctx.measureText(t).width / 2 + 4, x = clamp(A.x, camX + h, camX + VW - h), y = Math.max(A.y - 48, camY + fs * 3) - up;
+    ctx.fillStyle = '#000'; for (const [dx, dy] of [[u, u], [-u, 0], [0, -u]]) ctx.fillText(t, x + dx, y + dy);
+    ctx.fillStyle = col; ctx.fillText(t, x, y);
+  });
+}
+// Mũi tên quanh người chơi chỉ về điểm (x, y) đang ở ngoài màn
+function drawArrow(p, x, y, color) {
+  const ang = Math.atan2(y - p.y, x - p.x), rr = Math.min(VW, VH) / 2 - 16;
+  ctx.save(); ctx.translate(p.x + Math.cos(ang) * rr, p.y + Math.sin(ang) * rr); ctx.rotate(ang); ctx.fillStyle = color;
+  poly(ctx, [8, 0, -6, -6, -3, 0, -6, 6]); ctx.restore();
+}
+
 /* Lớp phát sáng: quầng sáng vẽ sẵn (64×64), cộng sáng một lượt dưới mọi vật. Có giới hạn số quầng mỗi khung. */
 const GLOW_COLORS = { pink: '255,77,196', purple: '200,107,255', cyan: '127,212,255', gold: '255,209,102', green: '92,255,157', red: '255,59,92' };
 const GLOWS = {};
@@ -1012,6 +1063,7 @@ function drawLights(camX, camY) {
     const z = G.zones[i], zr = z.r * L.zone;
     if (onCam(z.x, z.y, zr)) addLight(z.x, z.y, zr, L.zoneCol, clamp(0.5 + 0.5 * (1 - z.t / (z.max || 1)), 0, 1));
   }
+  const A = G.altar; if (A && !A.used && onCam(A.x, A.y, CFG.altar.light)) addLight(A.x, A.y - 10, CFG.altar.light, ALTARS[A.kind].color);
   const pd = WAVE_DEFS[waveIdx()].props;   // đèn thế giới (V8 G3): sau vùng nổ, trước tinh anh
   if (pd) { const r = CFG.props.r * pd.k; for (const q of propsOnCam(camX, camY, propList, r)) addLight(q.x, q.y - 6, r, pd.col, propA(q.h, G.t)); }
   for (let i = 0; i < eliteTmp.length; i++) {
@@ -1598,6 +1650,7 @@ function renderScene() {
   drawGround(camX, camY);
   if (G.decals.length) drawDecals();
   drawProps(camX, camY, waveIdx(), G.t);   // đồ trang trí: vẽ cả khi tắt ánh sáng đêm, chỉ đèn của nó tắt
+  drawAltar();
   const x0 = camX - 60, x1 = camX + VW + 60, y0 = camY - 60, y1 = camY + VH + 60;
   const vis = o => o.x > x0 && o.x < x1 && o.y > y0 && o.y < y1;
   drawAura(p);
@@ -1674,15 +1727,11 @@ function renderScene() {
   }
   for (const s of G.shots.items) if (vis(s)) draw(ctx, s, 'shot'); // đạn quái luôn nằm trên mọi hiệu ứng
   drawWarnings(p);
+  drawAltarUI(p, camX, camY);
   drawTexts(vis);
   // chỉ hướng boss khi boss ngoài màn hình
   const b = G.boss;
-  if (b && !b.dead && !(b.x > camX && b.x < camX + VW && b.y > camY && b.y < camY + VH)) {
-    const ang = Math.atan2(b.y - p.y, b.x - p.x), rr = Math.min(VW, VH) / 2 - 16;
-    const ax = p.x + Math.cos(ang) * rr, ay = p.y + Math.sin(ang) * rr;
-    ctx.save(); ctx.translate(ax, ay); ctx.rotate(ang); ctx.fillStyle = '#ff3b5c';
-    poly(ctx, [8, 0, -6, -6, -3, 0, -6, 6]); ctx.restore();
-  }
+  if (b && !b.dead && !(b.x > camX && b.x < camX + VW && b.y > camY && b.y < camY + VH)) drawArrow(p, b.x, b.y, '#ff3b5c');
 
   ctx.setTransform(SCREEN, 0, 0, SCREEN, 0, 0); // về toạ độ màn hình (px CSS)
   drawVignette(p.hurtT);

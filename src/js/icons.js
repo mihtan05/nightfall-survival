@@ -17,6 +17,7 @@ const ICON_SPEC = {
   i_potion: ['atlas', 'flask_big_red'], i_magnet: ['shape', 'magnet'], i_shield: ['draw', 'shieldBlue'],
   i_speed: ['atlas', 'flask_big_green'], i_rage: ['atlas', 'flask_big_yellow'], i_bomb: ['atlas', 'bomb_f0'],
   i_freeze: ['shape', 'freeze'], i_xp2: ['shape', 'xp2'],
+  i_bless: ['draw', 'bless'], i_pact: ['draw', 'pact'],   // hiệu ứng của bàn thờ (V9 T4)
   // nút giao diện
   ui_pause: ['draw', 'pause'], ui_sound: ['draw', 'sound'], ui_mute: ['draw', 'mute'], ui_fs: ['draw', 'fullscreen'],
   ui_kill: ['atlas', 'skull'],
@@ -97,6 +98,20 @@ const ICON_DRAW = {
     g.strokeStyle = '#120d1c'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(16, 23); g.lineTo(13, 27); g.lineTo(17, 31); g.moveTo(8, 25); g.lineTo(10, 30); g.moveTo(24, 25); g.lineTo(22, 30); g.stroke();
     hammer32(g, lookCol('nova', 4).col, '#fff3c8');
   },
+  // Tinh thể bàn thờ (tên = khoá ALTARS): mỗi loại một dáng để không phải dựa vào màu. drawAltar dùng chung hình này
+  bless: g => {   // giọt nước
+    g.beginPath(); g.moveTo(16, 2); g.bezierCurveTo(19, 9, 26, 14, 26, 20.5); g.arc(16, 20.5, 10, 0, Math.PI); g.bezierCurveTo(6, 14, 13, 9, 16, 2); g.closePath();
+    g.fillStyle = ALTARS.bless.color; g.fill(); g.lineWidth = 2; g.strokeStyle = '#120d1c'; g.stroke();
+    g.fillStyle = '#e4f8ff'; ellipse(g, 12, 20, 2, 4.5);
+  },
+  pact: g => {   // con mắt
+    g.beginPath(); g.moveTo(1, 16); g.quadraticCurveTo(16, -2, 31, 16); g.quadraticCurveTo(16, 34, 1, 16); g.closePath();
+    g.fillStyle = ALTARS.pact.color; g.fill(); g.lineWidth = 2; g.strokeStyle = '#120d1c'; g.stroke();
+    g.fillStyle = '#f3eaff'; circle(g, 16, 16, 6.5); g.fillStyle = '#2a1048'; ellipse(g, 16, 16, 2.5, 6);
+  },
+  duel: g => { for (const s of [1, -1]) at32(g, 16 - s * 1.5, 16, -Math.PI / 2 + s * 0.8, 1, () => {   // hai kiếm chéo, lưỡi thon
+    poly32(g, [-19, -2, -12, -2, -12, 2, -19, 2], '#8a5a2a'); poly32(g, [-10, -2.8, 13, -2.8, 19, 0, 13, 2.8, -10, 2.8], ALTARS.duel.color); poly32(g, [-12, -6, -9, -6, -9, 6, -12, 6], '#b0601a');
+  }); },
   hourglass: g => {
     g.fillStyle = '#8a5a2a'; g.fillRect(7, 3, 18, 3); g.fillRect(7, 26, 18, 3);
     poly32(g, [9, 6, 23, 6, 16, 16], '#e8d9a8'); poly32(g, [16, 16, 23, 26, 9, 26], '#e8d9a8');

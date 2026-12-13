@@ -945,6 +945,18 @@ window.runChecks = async function () {
       R.tui = new Set(seen.slice(0, 3)).size === 3 && seen.length === 4;
       // Ván mới sạch
       base(); v.altar('pact'); P().buffs.pact = 45; startGame(); R.sach = !G.altar && !P().buffs.pact && !P().buffs.bless && G.altarBag.length === 0;
+    // Hình, HUD: vẽ được ở mọi công tắc; ô hiệu ứng có tên + icon; mũi tên chỉ khi ngoài màn; nhãn không tràn khung 360 đơn vị
+    base(); const S0 = { light: SETTINGS.light, clear: SETTINGS.clear, noFlash: SETTINGS.noFlash };
+    try { for (const k in ALTARS) for (let m = 0; m < 8; m++) { Object.assign(SETTINGS, { light: !!(m & 1), clear: !!(m & 2), noFlash: !!(m & 4) }); v.altar(k).k = 0.5; render(1); if (k === 'duel') { Object.assign(G.altar, { used: true, t: 0.5, sx: P().x + 100, sy: P().y }); render(1); } } R.ve = typeof drawAltar === 'function'; } catch (e) { R.ve = false; }
+    Object.assign(SETTINGS, S0); G.altar = null;
+    P().buffs.bless = 40; P().buffs.pact = 45; updateHud(); const bf = [...document.getElementById('buffs').children]; P().buffs.bless = P().buffs.pact = 0;
+    R.oHud = bf.map(d => d.title).join() === 'Phước lành,Khế ước' && bf.every(d => d.querySelector('img'));
+    const calls = [], da = window.drawArrow; window.drawArrow = (p, x, y, c) => { calls.push(c); };
+    v.altar('pact').x += 500; render(1); const xa = calls.splice(0).join(); G.altar.x = P().x + 60; render(1); R.muiTen = xa === ALTARS.pact.color && !calls.length;
+    const el = spawnElite('golem'); el.prize = true; el.x = P().x + 600; el.y = P().y; render(1); R.muiTenTA = calls.join() === ALTARS.duel.color; window.drawArrow = da; G.enemies.clear();
+    const box = [], ft = ctx.fillText, dim = [W, VW], txt = Object.values(ALTARS).flatMap(a => [a.name, a.desc]); ctx.fillText = function (t, x) { if (txt.includes(t)) { const w = ctx.measureText(t).width / 2; box.push(x - w, x + w); } };
+    try { W = VW = 360; for (const k in ALTARS) for (const dx of [-110, 110]) { v.altar(k).x += dx; render(1); } } finally { delete ctx.fillText; [W, VW] = dim; G.altar = null; }
+    R.nhan = box.length >= 24 && Math.min(...box) >= P().x - 180 && Math.max(...box) <= P().x + 180;
     }
     const bad = Object.keys(R).filter(k => !R[k]);
     ok('V9-5', '5.1 Bàn thờ: hiện giây 25, trụ 2,5 giây, 3 loại đúng tác dụng và hết hạn, không lỗi khi boss ra / chọn thẻ / chơi lại', has && !bad.length, has ? (bad.length ? 'sai: ' + bad.join(', ') : `${Object.keys(R).length} điều kiện`) : 'chưa có updateAltar');

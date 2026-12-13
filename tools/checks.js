@@ -889,17 +889,18 @@ window.runChecks = async function () {
       has && wide <= 10 && diff === 4 && same && !/cầu|lưỡi/i.test(txt), `rộng ${wide.toFixed(1)}, ${diff}/4 hình, chỉ số ${same}, chữ ${!/cầu|lưỡi/i.test(txt)}`);
   }
   { // ---- V9-1 (T1): cụm cảnh theo đợt ----
-    const has = typeof landOnCam === 'function'; let mn = 99, same = false, uniq = 0, size = false, end = 'chưa có', vw = VW, vh = VH;
+    const has = typeof landOnCam === 'function'; let mn = 99, same = false, uniq = 0, size = false, fill = 0, end = 'chưa có', vw = VW, vh = VH;
     if (has) {
       const walk = () => { for (let i = 0; i < 4; i++) for (let d = 0; d <= 2000; d += 50) for (const [x, y] of [[d, 50], [50, d], [-d, d]]) mn = Math.min(mn, landOnCam(x, y, [], i).length); };
       walk(); VW = 360; VH = 780; walk(); VW = vw; VH = vh;   // cả màn dọc của điện thoại
       same = JSON.stringify(landOnCam(123, 456, [], 1)) === JSON.stringify(landOnCam(123, 456, [], 1));
       const all = WAVE_DEFS.flatMap(w => w.land.kinds); uniq = new Set(all).size;
       size = all.every(k => LAND[k] && LAND[k].w >= 120 && LAND[k].w <= 240 && LAND[k].h >= 120 && LAND[k].h <= 240);
-      fresh(); v.skipTo(6); try { render(1); end = 'ok'; } catch (e) { end = e.message; }
+      fill = Math.min(...all.map(k => { const c = landImg(k), q = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 3; i < q.length; i += 4) if (q[i] > 60) n++; return 400 * n / q.length; }));
+    fresh(); v.skipTo(6); try { render(1); end = 'ok'; } catch (e) { end = e.message; }
     }
-    ok('V9-1', '1.1 Cụm cảnh: luôn thấy ≥ 1 ở mọi đợt, cả màn dọc; cố định theo toạ độ; 12 loại không dùng chung; vô tận không lỗi',
-      has && mn >= 1 && same && uniq === 12 && size && end === 'ok', `ít nhất ${mn}, cố định ${same}, ${uniq}/12 loại, cỡ ${size}, vô tận ${end}`);
+    ok('V9-1', '1.1 Cụm cảnh: luôn thấy ≥ 1 ở mọi đợt, cả màn dọc; cố định theo toạ độ; 12 loại không dùng chung, không loại nào rỗng; vô tận không lỗi',
+      has && mn >= 1 && same && uniq === 12 && size && fill >= 8 && end === 'ok', `ít nhất ${mn}, cố định ${same}, ${uniq}/12 loại, cỡ ${size}, phủ ≥ ${fill.toFixed(0)}%, vô tận ${end}`);
   }
   { // ---- V9-2 (T1): địa hình không làm quái khó nhìn hơn v8h, màu phát sáng theo luật V7 ----
     const hue = h => { const [r, g, b] = [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255), M = Math.max(r, g, b), m = Math.min(r, g, b), d = M - m;

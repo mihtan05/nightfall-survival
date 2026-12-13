@@ -469,7 +469,7 @@ const DECOR = {
   crack(g, x, y) { g.strokeStyle = '#0a0604'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(x, y + 6); g.lineTo(x + 9, y + 11); g.lineTo(x + 15, y + 5); g.lineTo(x + 26, y + 12); g.stroke(); },
   rock(g, x, y) { g.fillStyle = '#4a4440'; g.fillRect(x + 2, y + 6, 6, 4); g.fillStyle = '#6a625a'; g.fillRect(x + 2, y + 6, 6, 1); g.fillStyle = '#3e3834'; g.fillRect(x + 10, y + 10, 5, 3); },
   blood(g, x, y) { g.fillStyle = 'rgba(90,6,16,0.5)'; ellipse(g, x + 12, y + 10, 10, 5); ellipse(g, x + 22, y + 14, 4, 2); },
-  ember(g, x, y) { g.fillStyle = '#ff7a2a'; g.fillRect(x + 4, y + 4, 2, 2); g.fillStyle = '#ffb04a'; g.fillRect(x + 12, y + 9, 2, 2); },
+  ember(g, x, y) { g.fillStyle = '#ffc850'; g.fillRect(x + 4, y + 4, 2, 2); g.fillStyle = '#a87f2a'; g.fillRect(x + 12, y + 9, 2, 2); },
 };
 // Rải đồ trang trí ~3% số ô; bỏ 2 hàng/cột cuối để không bị cắt ở mép lặp.
 function scatterDecor(g, T, N, gd) {
@@ -528,16 +528,36 @@ function groundTexture(g, S, wi) {
     for (let k = 0; k < M; k++) { const q = k * n / M; i0[k] = q | 0; i1[k] = ((q | 0) + 1) % n; f[k] = sm(q - (q | 0)); }
     return (a, b) => { const r0 = i0[b] * n, r1 = i1[b] * n, p = v[r0 + i0[a]] + (v[r0 + i1[a]] - v[r0 + i0[a]]) * f[a], q = v[r1 + i0[a]] + (v[r1 + i1[a]] - v[r1 + i0[a]]) * f[a]; return p + (q - p) * f[b]; };
   };
-  const A = layer(7, 11), B = layer(9, 503), m = layer(37, 71), s = layer(128, 211);
+  const A = layer(7, 11), B = layer(9, 503), m = layer(37, 71), s = layer(128, 211), K = 7, Z = M / K;
+  const crack = ld.cracks && [1, 3, 5].map(i => parseInt(ld.cracks.slice(i, i + 2), 16));
+  const seedAt = (i, j) => { const h = hash((i + K) % K + 907, (j + K) % K + 31); return [(i + 0.15 + h % 70 / 100) * Z, (j + 0.15 + (h >>> 9) % 70 / 100) * Z]; };
+  const edge = (a, b) => {   // khoảng cách tới ranh giới hai phiến đất gần nhất (ô Voronoi, bẻ cong nhẹ bằng nhiễu)
+    const u = a + (m(a, b) - 0.5) * 8, w = b + (m(b, a) - 0.5) * 8, ci = Math.floor(u / Z), cj = Math.floor(w / Z); let d1 = 1e9, d2 = 1e9;
+    for (let i = ci - 1; i <= ci + 1; i++) for (let j = cj - 1; j <= cj + 1; j++) { const q = cells[(i + 2) * 12 + j + 2], x = q[0] - u, y = q[1] - w, d = x * x + y * y; if (d < d1) { d2 = d1; d1 = d; } else if (d < d2) d2 = d; }
+    return Math.sqrt(d2) - Math.sqrt(d1);
+  };
+  const cells = []; if (crack) for (let i = -2; i < 10; i++) for (let j = -2; j < 10; j++) cells.push(seedAt(i, j));
   for (let b = 0, o = 0; b < M; b++) for (let a = 0; a < M; a++, o += 4) {
     const r = m(a, b) * 0.28 + s(a, b) * 0.14, n0 = A(a, b) * 0.58 + r, n1 = B(a, b) * 0.58 + r, grain = hash(a + 5, b + 9) % 100;
     let q = null, al = 0, k = 1;
-    if (n0 > 0.46) { q = rgb[0]; al = n0 > 0.5 ? 190 : 110; if (grain < 5) k = 1.35; else if (grain < 12) k = 0.72; }
+    if (ld.cover) { q = rgb[0]; al = 238; k = n0 > 0.5 ? 1 : n0 > 0.4 ? 0.88 : 0.76; if (grain < 5) k *= 1.3; else if (grain < 13) k *= 0.75; }
+    else if (n0 > 0.46) { q = rgb[0]; al = n0 > 0.5 ? 190 : 110; if (grain < 5) k = 1.35; else if (grain < 12) k = 0.72; }
     if (n1 > 0.55) { q = rgb[1]; al = 200; if (n1 < 0.565) k = 0.6; else if (grain < 8) k = 1.4; else if (grain < 22) k = 0.8; }
+    if (crack) { const w = (B(a, b) - 0.3) * 9, e = w > 0 ? edge(a, b) : 99; if (e < w) { q = crack; al = 255; k = 1; } else if (e < w + 1.6) k *= 1.35; }   // nứt thành phiến lớn, chỗ rộng chỗ hẹp, có chỗ đứt
     if (q) { d[o] = q[0] * k; d[o + 1] = q[1] * k; d[o + 2] = q[2] * k; d[o + 3] = al; }
   }
   x.putImageData(im, 0, 0);
   g.imageSmoothingEnabled = false; g.drawImage(c, 0, 0, S, S);
+  for (let i = 0; i < (ld.rugs || 0); i++) {   // thảm rách; đặt gọn trong tấm nên không cần lặp qua mép
+    const h = hash(i + 61, 433), w = 46, l = 100 + h % 60, rx = 10 + (h >>> 4) % (S - 180), ry = 10 + (h >>> 14) % (S - 180), flat = h & 1;
+    for (let t = 0; t < l; t += 2) for (let u = 0; u < w; u += 2) {
+      const edge = Math.min(t, l - t) < 14 && hash(u >> 2, i * 7 + (t < 20 ? 1 : 2)) % 14 > Math.min(t, l - t), hole = hash((t >> 3) + i * 31, (u >> 3) + 5) % 13 === 0;
+      if (edge || hole) continue;
+      const trim = u < 2 || u >= w - 2 || (u >= 6 && u < 8) || (u >= w - 8 && u < w - 6), mid = (t + Math.abs(u - w / 2)) % 24 < 2;
+      g.fillStyle = trim ? '#4a3d3a' : mid ? '#3d2c4e' : hash(t + i, u) % 7 ? '#2a1d38' : '#231830';
+      if (flat) g.fillRect(rx + t, ry + u, 2, 2); else g.fillRect(rx + u, ry + t, 2, 2);
+    }
+  }
 }
 
 /* ---------- Cụm cảnh (V9 T1): hình lớn nằm dưới mọi vật, không va chạm ----------
@@ -584,6 +604,34 @@ function ironFence(g, x0, x1, y, skip) {
     if (!skip.includes(i + 1) && x + 8 <= x1) { rects(g, D, [[x + 2, y - 17, 6, 4], [x + 2, y - 7, 6, 4]]); rects(g, I, [[x + 2, y - 16, 6, 2], [x + 2, y - 6, 6, 2]]); }
   }
 }
+// Nét và đa giác không khử răng cưa (pts: x, y xen kẽ)
+function pline(g, col, pts, s) {
+  g.fillStyle = col;
+  for (let i = 0; i + 3 < pts.length; i += 2) {
+    const dx = pts[i + 2] - pts[i], dy = pts[i + 3] - pts[i + 1], n = Math.max(1, Math.ceil(Math.max(Math.abs(dx), Math.abs(dy))));
+    for (let k = 0; k <= n; k++) g.fillRect(Math.round(pts[i] + dx * k / n - s / 2), Math.round(pts[i + 1] + dy * k / n - s / 2), s, s);
+  }
+}
+function ppoly(g, col, pts) {
+  g.fillStyle = col; const n = pts.length; let y0 = 1e9, y1 = -1e9; for (let i = 1; i < n; i += 2) { y0 = Math.min(y0, pts[i]); y1 = Math.max(y1, pts[i]); }
+  for (let y = Math.floor(y0); y < y1; y++) {
+    const X = []; for (let i = 0; i < n; i += 2) { const j = (i + 2) % n, a = pts[i + 1], b = pts[j + 1], c = y + 0.5; if ((a <= c) !== (b <= c)) X.push(pts[i] + (c - a) / (b - a) * (pts[j] - pts[i])); }
+    X.sort((a, b) => a - b); for (let i = 0; i + 1 < X.length; i += 2) g.fillRect(Math.round(X[i]), y, Math.round(X[i + 1]) - Math.round(X[i]), 1);
+  }
+}
+// Tảng đá: viền tối, mặt, mép trên sáng, sườn phải tối
+function boulder(g, x, y, pts, C) {
+  const at = (dx, dy, k = 1) => pts.map((v, i) => i % 2 ? y + v * k + dy : x + v * k + dx);
+  soil(g, x + 4, y + 2, Math.max(...pts.filter((_, i) => !(i % 2))) + 5, 7, '#0806058c', x);
+  for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) ppoly(g, C.line, at(dx, dy));
+  ppoly(g, C.top, at(0, 0)); ppoly(g, C.face, at(0, 3).map((v, i) => i % 2 ? Math.min(v, y) : v)); ppoly(g, C.dark, at(5, 8).map((v, i) => i % 2 ? Math.min(v, y) : Math.min(v, x + Math.max(...pts.filter((_, j) => !(j % 2))))));
+}
+function skullAt(g, x, y) {
+  rects(g, '#15111c', [[x - 1, y, 12, 7], [x + 1, y - 1, 8, 11]]); rects(g, '#6f687c', [[x, y + 1, 10, 5], [x + 1, y, 8, 7], [x + 2, y + 7, 6, 2]]);
+  rects(g, '#8d8699', [[x + 1, y, 6, 2]]); rects(g, '#15111c', [[x + 2, y + 3, 2, 2], [x + 6, y + 3, 2, 2], [x + 4, y + 7, 1, 2]]);
+}
+function boneAt(g, x, y, dx, dy) { for (const [c, s] of [['#15111c', 4], ['#6f687c', 2]]) { pline(g, c, [x, y, x + dx, y + dy], s); rects(g, c, [[x - s / 2 - 1, y - s / 2 - 1, s, s], [x + dx - s / 2 + 1, y + dy - s / 2 + 1, s, s]]); } }
+const AMBER = ['#5c4818', '#a87f2a', '#ffc850'];
 const LAND = {
   graves: { w: 216, h: 132, draw(g) {   // dãy mộ, hàng rào gãy phía sau
     soil(g, 108, 80, 100, 46, '#1c1618b0', 21); soil(g, 108, 84, 84, 34, '#261e1fb0', 24);
@@ -630,8 +678,93 @@ const LAND = {
     for (const [x, y, w, h] of [[126, 92, 18, 11], [150, 98, 11, 8], [116, 108, 9, 7], [166, 88, 8, 6]]) { rects(g, S.line, [[x - 1, y - 1, w + 2, h + 3]]); rects(g, S.face, [[x, y, w, h]]); rects(g, S.top, [[x, y, w, 2]]); }   // gạch rơi
     for (const [x, y] of [[26, 92], [60, 118], [134, 130], [62, 176], [128, 190], [178, 94]]) tuft(g, x, y);
   } },
+  brokenCircle: { w: 210, h: 160, glow: '#8a62c8', draw(g) {   // vòng phép vỡ: 3 đoạn cung rời, hở hơn 1/3 chu vi
+    soil(g, 104, 82, 94, 66, '#14101cb0', 81);
+    const arc = (a0, a1, rx, ry, s, col) => { const P = []; for (let a = a0; a <= a1; a += 0.04) P.push(105 + Math.cos(a) * rx, 82 + Math.sin(a) * ry); pline(g, col, P, s); };
+    for (const [a0, a1] of [[0.25, 1.35], [2.0, 3.25], [4.15, 5.35]]) { arc(a0, a1, 84, 58, 5, '#1c1329'); arc(a0, a1, 84, 58, 3, '#5d4388'); arc(a0 + 0.1, a1 - 0.12, 84, 58, 1, '#8a62c8'); arc(a0 + 0.3, a1 - 0.1, 70, 48, 2, '#443164'); }
+    const st = k => [105 + Math.cos(k * TAU / 5 - 1.57) * 66, 82 + Math.sin(k * TAU / 5 - 1.57) * 45];
+    for (const [a, b, u, v] of [[0, 2, 0, 0.62], [2, 4, 0.2, 1], [1, 3, 0.45, 1], [4, 1, 0, 0.4]]) { const p = st(a), q = st(b), L = t => [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t]; pline(g, '#1c1329', [...L(u), ...L(v)], 4); pline(g, '#4e3873', [...L(u), ...L(v)], 2); }
+    pline(g, '#0c0911', [62, 20, 78, 46, 72, 66, 96, 88, 92, 112, 112, 146], 3); pline(g, '#0c0911', [96, 88, 124, 94, 140, 84], 2);   // vết nứt xé ngang vòng
+    for (const [x, y] of [[26, 48], [180, 50], [166, 132], [40, 130]]) { rects(g, '#15111c', [[x - 4, y - 11, 8, 14], [x - 7, y + 1, 14, 4]]); rects(g, '#6f687c', [[x - 3, y - 10, 6, 12], [x - 6, y + 2, 12, 2]]); rects(g, '#8d8699', [[x - 3, y - 10, 3, 5]]); rects(g, '#15111c', [[x, y - 13, 1, 3]]); }   // nến đã tắt
+  } },
+  skullPile: { w: 160, h: 130, draw(g) {   // đống xương sọ
+    soil(g, 80, 84, 70, 38, '#14101cb0', 91); soil(g, 80, 90, 54, 24, '#0e0a14c0', 95);
+    for (const [x, y, dx, dy] of [[18, 88, 14, 6], [128, 78, 16, -5], [34, 112, 18, -3], [112, 110, 16, 5], [60, 116, 12, 4], [136, 98, 6, 9]]) boneAt(g, x, y, dx, dy);
+    for (let r = 0; r < 6; r++) { const n = 8 - r - (r > 4 ? 1 : 0); for (let k = 0; k < n; k++) { const h = hash(r + 5, k + 41); skullAt(g, Math.round(75 - n * 5.2 + k * 10.6 + h % 3), 92 - r * 9 + (h >>> 4) % 3); } }
+    skullAt(g, 24, 100); skullAt(g, 124, 92); skullAt(g, 98, 108); boneAt(g, 58, 70, 10, 9); boneAt(g, 92, 62, 9, -6);
+  } },
+  fallenPillar: { w: 230, h: 130, draw(g) {   // cột đá đổ, gãy thành từng khúc
+    const S = STONE; soil(g, 118, 82, 106, 36, '#14101cb0', 101);
+    rects(g, '#0a080f99', [[14, 86, 46, 8]]); rects(g, S.line, [[11, 72, 44, 18], [17, 44, 32, 30]]); rects(g, S.face, [[12, 73, 42, 16], [18, 46, 30, 28]]); rects(g, S.top, [[12, 73, 42, 2]]); rects(g, S.dark, [[12, 84, 42, 5], [24, 48, 2, 25], [32, 48, 2, 25], [40, 48, 8, 25]]);
+    g.clearRect(17, 44, 10, 6); g.clearRect(27, 44, 8, 3); g.clearRect(43, 44, 6, 9); rects(g, S.line, [[17, 50, 10, 1], [27, 47, 8, 1], [43, 53, 6, 1]]);   // gốc cột còn đứng
+    const drum = (x, y, l, cap) => {   // khúc cột nằm ngang, rãnh chạy dọc thân
+      rects(g, '#0a080f99', [[x + 2, y + 30, l + 6, 6]]); rects(g, S.line, [[x - 1, y - 1, l + 2, 34], [x - 5, y + 3, 5, 26], [x + l, y + 3, 5, 26]]);
+      rects(g, S.face, [[x, y, l, 32], [x + l, y + 4, 4, 24]]); rects(g, S.top, [[x, y, l, 3]]); rects(g, S.dark, [[x, y + 8, l, 2], [x, y + 16, l, 2], [x, y + 23, l, 9]]); rects(g, '#25212f', [[x - 4, y + 4, 4, 24], [x, y + 29, l, 3]]);
+      if (cap) { rects(g, S.line, [[x + l - 1, y - 7, 18, 46]]); rects(g, S.face, [[x + l, y - 6, 16, 44]]); rects(g, S.top, [[x + l, y - 6, 16, 3]]); rects(g, S.dark, [[x + l + 11, y - 3, 5, 41], [x + l + 4, y - 3, 1, 41]]); }
+    };
+    drum(72, 60, 46, false); drum(132, 52, 56, true);
+    pline(g, S.line, [88, 60, 92, 70, 86, 78, 94, 92], 2); pline(g, S.line, [160, 52, 154, 64, 162, 74], 2);
+    for (const [x, y, w, h] of [[58, 98, 12, 8], [118, 100, 14, 9], [100, 106, 8, 6], [146, 100, 10, 7], [60, 40, 9, 7]]) { rects(g, S.line, [[x - 1, y - 1, w + 2, h + 3]]); rects(g, S.face, [[x, y, w, h]]); rects(g, S.top, [[x, y, w, 2]]); }
+  } },
+  fissure: { w: 240, h: 150, glow: '#ffc850', draw(g) {   // khe nứt dài, dưới đáy có ánh hổ phách
+    const mid = x => 74 + Math.sin(x * 0.035) * 16 + (hash(x >> 2, 7) % 5 - 2) + (hash(x >> 4, 19) % 9 - 4), half = x => Math.max(0, Math.sin(Math.PI * (x - 8) / 224) * 13 + hash(x >> 2, 3) % 5 - 2);
+    const rim = (x0, y0, pts) => { pline(g, '#3d3026', pts, 5); pline(g, '#0b0705', pts, 3); };   // nứt nhánh
+    for (const [x, a] of [[58, -1], [92, 1], [140, -1], [176, 1]]) { const y = mid(x); rim(x, y, [x, y, x + 8, y + a * 16, x + 3, y + a * 26, x + 14, y + a * 40]); }
+    for (const [pad, col] of [[6, '#3d3026'], [3, '#4e3e31'], [1, '#0b0705']]) for (let x = 8; x < 232; x += 2) { const h = half(x); if (h > 0) rects(g, col, [[x, Math.round(mid(x) - h - pad), 2, Math.round(h * 2 + pad * 2)]]); }
+    for (let x = 34; x < 206; x += 2) { const h = half(x); if (h < 5 || hash(x >> 3, 51) % 6 === 0) continue; const y = Math.round(mid(x) + h * 0.45); rects(g, AMBER[0], [[x, y - 3, 2, 7]]); rects(g, AMBER[1], [[x, y - 1, 2, 3]]); if (hash(x >> 1, 9) % 3 === 0) rects(g, AMBER[2], [[x, y, 2, 1]]); }
+    for (const [x, y] of [[40, 40], [112, 30], [196, 112], [70, 124], [150, 120]]) { rects(g, '#0b0705', [[x - 1, y - 1, 9, 7]]); rects(g, '#4e3e31', [[x, y, 7, 4]]); rects(g, '#66533f', [[x, y, 7, 1]]); }
+  } },
+  shatteredRock: { w: 190, h: 140, draw(g) {   // tảng đá vỡ làm ba
+    const C = { top: '#6b5a49', face: '#4a3d32', dark: '#34291f', line: '#0f0a07' };
+    soil(g, 94, 92, 86, 36, '#150f0bb0', 121);
+    boulder(g, 58, 94, [-38, 0, -42, -22, -30, -48, -10, -62, 6, -50, 2, -30, 10, -14, 4, 0], C);
+    boulder(g, 112, 90, [-32, 0, -26, -18, -34, -36, -22, -56, 2, -52, 22, -34, 30, -12, 26, 0], C);
+    boulder(g, 158, 112, [-18, 0, -20, -14, -8, -28, 10, -24, 18, -8, 16, 0], C);
+    pline(g, C.line, [44, 52, 50, 66, 42, 78], 2); pline(g, C.line, [112, 44, 118, 58, 110, 70, 116, 84], 2); pline(g, C.line, [118, 58, 130, 64], 2);
+    for (const [x, y, w] of [[30, 112, 10], [84, 112, 12], [104, 120, 7], [132, 124, 9], [70, 124, 6], [172, 84, 7]]) boulder(g, x, y, [-w, 0, -w * 0.8, -w * 0.7, 0, -w, w * 0.9, -w * 0.5, w, 0], C);
+  } },
+  sinkhole: { w: 200, h: 160, draw(g) {   // miệng hố sụt méo, vách đất phía xa, không có viền sáng
+    soil(g, 100, 82, 92, 70, '#150f0ba0', 131);
+    const blobs = (pad, dy, col) => { soil(g, 84, 78 + dy, 56 + pad, 44 + pad - (dy & ~1), col, 133); soil(g, 122, 90 + dy, 46 + pad, 34 + pad - (dy & ~1), col, 137); };
+    blobs(6, 0, '#33281f'); blobs(0, 0, '#4a3b2e'); blobs(-4, 4, '#33281f'); blobs(-6, 8, '#1f1712'); blobs(-8, 12, '#060403');
+    for (const [x, y] of [[58, 52], [84, 44], [112, 62], [140, 72], [72, 62]]) rects(g, '#150f0b', [[x, y, 9, 2], [x + 6, y + 2, 2, 7]]);
+    for (const P of [[20, 70, 8, 88, 22, 104, 10, 118], [160, 60, 176, 48, 172, 34, 186, 22], [96, 128, 104, 142, 98, 154], [50, 42, 40, 28, 46, 14]]) { pline(g, '#3d3026', P, 4); pline(g, '#0b0705', P, 2); }
+    const C = { top: '#5c4c3d', face: '#43372c', dark: '#30261d', line: '#0f0a07' }; for (const [x, y, w] of [[34, 112, 10], [168, 116, 11], [150, 50, 8], [60, 132, 7]]) boulder(g, x, y, [-w, 0, -w * 0.9, -w * 0.6, -w * 0.1, -w, w * 0.9, -w * 0.6, w, 0], C);
+  } },
+  burntTree: { w: 190, h: 200, glow: '#ffc850', draw(g) {   // gốc cây cháy trụi
+    const L = '#0a0708', F = '#2f2729', T = '#4a4042';
+    soil(g, 96, 156, 78, 34, '#0d090ab0', 141); soil(g, 92, 158, 52, 20, '#332e31b0', 145);
+    const twig = (x, y, a, len, s, seed, out) => { if (s < 1 || len < 6) return; const x2 = x + Math.cos(a) * len, y2 = y + Math.sin(a) * len; out.push([x, y, x2, y2, s]); const h = hash(seed, 77); twig(x2, y2, a - 0.35 - (h % 30) / 100, len * 0.74, s - 2, seed * 2 + 1, out); twig(x2, y2, a + 0.3 + (h >>> 6) % 35 / 100, len * 0.66, s - 2, seed * 2 + 2, out); };
+    const B = []; twig(94, 104, -2.15, 34, 9, 3, B); twig(98, 100, -0.95, 38, 9, 8, B); twig(96, 92, -1.6, 24, 7, 5, B);
+    for (const b of B) pline(g, L, b.slice(0, 4), b[4] + 2); for (const b of B) pline(g, F, b.slice(0, 4), b[4]); for (const b of B) if (b[4] > 3) pline(g, T, [b[0] - 1, b[1], b[2] - 1, b[3]], 1);
+    for (const [c, p] of [[L, 1], [F, 0]]) ppoly(g, c, [84 - p, 92 - p, 110 + p, 92 - p, 112 + p, 130, 120 + p, 152, 136 + p, 162 + p, 108, 160 + p, 96, 168 + p, 86, 158 + p, 60 - p, 164 + p, 78 - p, 148, 84 - p, 126]);
+    pline(g, T, [88, 96, 88, 130, 82, 148], 2); pline(g, L, [98, 100, 102, 118, 97, 134, 101, 150], 3); pline(g, AMBER[0], [99, 120, 98, 134, 101, 146], 2); rects(g, AMBER[1], [[98, 128, 2, 6], [100, 140, 2, 4]]); rects(g, AMBER[2], [[98, 131, 1, 2]]);
+    for (const [x, y] of [[48, 152], [138, 172], [70, 176], [150, 148]]) { rects(g, L, [[x - 1, y - 1, 16, 6]]); rects(g, F, [[x, y, 14, 4]]); rects(g, T, [[x, y, 12, 1]]); }
+  } },
+  brokenBanner: { w: 180, h: 160, draw(g) {   // cờ và giáo gãy
+    const L = '#0a0708', W = '#4c3b30', M = '#5d5a68';
+    soil(g, 90, 122, 80, 30, '#0d090ab0', 151); soil(g, 84, 126, 50, 16, '#332e31a0', 155);
+    const pole = (P, s) => { pline(g, L, P, s + 2); pline(g, W, P, s); };
+    pole([66, 128, 78, 18], 4); pole([50, 24, 110, 34], 3);   // cán cờ cắm xiên + xà ngang
+    for (let x = 0; x < 50; x += 2) { const l = 46 + (hash(x >> 2, 5) % 22) - (x > 30 ? 16 : 0), y = 27 + Math.round(x / 6), h = hash(x, 2) % 9; if (hash(x >> 2, 13) % 9 === 0) continue;   // vải rách
+      rects(g, L, [[55 + x, y, 2, l + 2]]); rects(g, x % 16 < 4 ? '#28232f' : '#3a3344', [[55 + x, y, 2, l]]); if (h > 6) rects(g, L, [[55 + x, y + 18 + h, 2, 6]]); }
+    rects(g, '#5b5368', [[72, 44, 14, 3], [77, 38, 3, 22]]);
+    pole([128, 132, 120, 62], 3); ppoly(g, L, [113, 64, 119, 40, 126, 63]); ppoly(g, M, [115, 62, 119, 45, 124, 61]);   // giáo còn mũi
+    pole([146, 134, 150, 96], 3); pole([104, 142, 150, 148], 3); ppoly(g, L, [149, 142, 170, 150, 148, 154]); ppoly(g, M, [151, 145, 166, 150, 150, 152]);
+    for (const [c, r] of [[L, 15], [M, 13], ['#3b3844', 10]]) soil(g, 34, 126, r, Math.round(r * 0.8), c, 161); rects(g, M, [[32, 120, 4, 12], [27, 124, 14, 3]]);   // khiên nằm
+    skullAt(g, 88, 132); boneAt(g, 106, 126, 10, 3);
+  } },
+  emberVein: { w: 220, h: 150, glow: '#ffc850', draw(g) {   // mảng than nứt, mạch than âm ỉ ở giữa các phiến
+    soil(g, 110, 76, 100, 62, '#0d090ac0', 171);
+    for (let i = 0; i < 17; i++) { const h = hash(i + 3, 211), a = i * 2.4, r = Math.sqrt(i / 17), x = 110 + Math.cos(a) * r * 80, y = 78 + Math.sin(a) * r * 46, w = 15 + h % 8; ppoly(g, '#080506', [x - w - 1, y + 1, x - w * 0.5, y - w * 0.7 - 1, x + w * 0.6, y - w * 0.6 - 1, x + w + 1, y + 2, x + w * 0.3, y + w * 0.6 + 2, x - w * 0.6, y + w * 0.5 + 2]); ppoly(g, '#241d1f', [x - w, y, x - w * 0.5, y - w * 0.7, x + w * 0.6, y - w * 0.6, x + w, y, x + w * 0.3, y + w * 0.6, x - w * 0.6, y + w * 0.5]); pline(g, '#3b3235', [x - w * 0.5, y - w * 0.7, x + w * 0.6, y - w * 0.6], 1); }
+    for (const P of [[26, 84, 52, 70, 78, 84, 104, 66, 132, 80, 160, 62, 194, 74], [78, 84, 88, 106, 112, 118], [132, 80, 146, 102, 172, 106], [104, 66, 98, 44, 116, 28], [52, 70, 44, 50]]) {
+      const Q = [P[0], P[1]];   // bẻ khúc từng đoạn ngắn cho ra đường nứt tự nhiên
+      for (let i = 0; i + 3 < P.length; i += 2) for (let k = 1; k <= 4; k++) { const h = hash(P[i] + k, P[i + 1] + 9), j = k < 4 ? 1 : 0; Q.push(P[i] + (P[i + 2] - P[i]) * k / 4 + (h % 7 - 3) * j, P[i + 1] + (P[i + 3] - P[i + 1]) * k / 4 + ((h >>> 5) % 9 - 4) * j); }
+      pline(g, '#080506', Q, 5);
+      for (let i = 0; i + 3 < Q.length; i += 2) { const h = hash(Q[i] | 0, i + 23) % 10, e = Q.slice(i, i + 4); if (h < 3) continue; pline(g, AMBER[0], e, 2); if (h > 5) pline(g, AMBER[1], e, 1); if (h > 8) rects(g, AMBER[2], [[Math.round(e[0]), Math.round(e[1]), 2, 1]]); }   // chỗ nguội, chỗ còn đỏ lửa
+    }
+  } },
 };
-for (const w of WAVE_DEFS) for (const k of w.land.kinds) if (!LAND[k]) LAND[k] = { w: 160, h: 160, draw() {} };
 const landList = [], landCvs = {};
 function landImg(kind) {
   if (!landCvs[kind]) { const L = LAND[kind], c = landCvs[kind] = document.createElement('canvas'); c.width = L.w; c.height = L.h; L.draw(c.getContext('2d')); }

@@ -231,7 +231,8 @@ const ITEMS = {
    mix: thành phần quái theo giây trong đợt; events: sự kiện theo giây trong đợt.
    props (V8 G3): đèn thế giới — kind: sprite trong SPRITES (thiếu ảnh thì hình code SHAPES[kind]), base: đế vẽ code PROP_BASE (render.js),
    col: màu đèn (lệch ≥ 35° sắc độ so với CFG.light.zoneCol), k: hệ số bán kính đèn, sc: cỡ sprite. Đợt vô tận dùng của đợt 4.
-   land (V9 T1): địa hình — kinds: 3 cụm cảnh của đợt (LAND, render.js), patch: 2 màu mảng chất liệu phủ lên nền. */
+   land (V9 T1): địa hình — kinds: 3 cụm cảnh của đợt (LAND, render.js), patch: 2 màu mảng chất liệu phủ lên nền,
+   cover: patch[0] che hẳn lưới gạch, cracks: màu đường nứt lớn, rugs: số tấm thảm rách. */
 const WAVE_DEFS = [
   { name: 'Nghĩa địa thức giấc', dur: 110, rate: [1.1, 3.0], boss: 'bossZombie', ambient: '#8088b8',
     ground: { tint: 'rgba(10,8,18,0.50)', decor: ['tomb', 'grass', 'grass'], light: '5,3,12', mote: '#bcd6ff' }, weather: { kind: 'fog', col: '#9fb0dc', a: 0.22 },
@@ -240,17 +241,17 @@ const WAVE_DEFS = [
     events: [{ t: 30, kind: 'circle', type: 'bat', n: 26, msg: 'Bị bao vây!' }, { t: 65, kind: 'swarm', type: 'bat', n: 25, msg: 'Bầy tiểu quỷ kéo đến!' }] },
   { name: 'Tiếng gọi tử linh', dur: 140, rate: [2.0, 3.6], boss: 'bossNecro', ambient: '#6f78a8',
     ground: { tint: 'rgba(38,10,48,0.50)', decor: ['bones', 'rune', 'bones'], light: '12,3,22', mote: '#c9a6ff' }, weather: { kind: 'fog', col: '#a58ad8', a: 0.20 },
-    props: { kind: 'propTorch', col: '#b583ff', k: 1.0 }, land: { kinds: ['brokenCircle', 'skullPile', 'fallenPillar'] },
+    props: { kind: 'propTorch', col: '#b583ff', k: 1.0 }, land: { kinds: ['brokenCircle', 'skullPile', 'fallenPillar'], patch: ['#221d2c', '#1a1424'], rugs: 6 },
     mix: [{ t: 0, mix: { bat: 3, slime: 2, skeleton: 1 } }, { t: 30, mix: { bat: 2, slime: 2, skeleton: 2, ghost: 1, bomber: 1 } }, { t: 110, mix: { bat: 2, slime: 2, skeleton: 2, ghost: 1, golem: 1, bomber: 1, charger: 1 } }], elites: [60, 110],
     events: [{ t: 50, kind: 'circle', type: 'slime', n: 36, msg: 'Bị bao vây!' }, { t: 110, kind: 'swarm', type: 'bat', n: 45, msg: 'Bầy tiểu quỷ kéo đến!' }] },
   { name: 'Đất rung chuyển', dur: 140, rate: [4.2, 7.0], boss: 'bossOgre', ambient: '#6a5f96',
     ground: { tint: 'rgba(48,26,8,0.50)', decor: ['crack', 'rock', 'crack'], light: '13,7,3', mote: '#b89a72' }, weather: { kind: 'dust', col: '#b4a888', a: 0.08 },
-    props: { kind: 'propFlame', base: 'vent', col: '#ffc850', k: 1.1 }, land: { kinds: ['fissure', 'shatteredRock', 'sinkhole'] },
+    props: { kind: 'propFlame', base: 'vent', col: '#ffc850', k: 1.1 }, land: { kinds: ['fissure', 'shatteredRock', 'sinkhole'], patch: ['#2a211a', '#1c1511'], cover: true, cracks: '#0b0705' },
     mix: [{ t: 0, mix: { bat: 2, skeleton: 3, ghost: 2, golem: 1, bomber: 2, charger: 2, splitter: 1 } }, { t: 70, mix: { bat: 3, slime: 2, skeleton: 3, ghost: 2, golem: 1, bomber: 2, charger: 2, splitter: 1 } }], elites: [60, 110],
     events: [{ t: 45, kind: 'circle', type: 'skeleton', n: 40, msg: 'Bị bao vây!' }, { t: 100, kind: 'swarm', type: 'skeleton', n: 50, msg: 'Đội quân xương trỗi dậy!' }] },
   { name: 'Màn đêm cuối cùng', dur: 140, rate: [7.0, 11.5], boss: 'boss', ambient: '#7a5560',
     ground: { tint: 'rgba(60,6,14,0.55)', decor: ['blood', 'ember', 'ember'], light: '18,2,5', mote: '#ff9a4a' }, weather: { kind: 'ash', col: '#ffdc8c', a: 0.16 },
-    props: { kind: 'propFlame', base: 'pyre', col: '#ffd060', k: 1.2, sc: 1.4 }, land: { kinds: ['burntTree', 'brokenBanner', 'emberVein'] },
+    props: { kind: 'propFlame', base: 'pyre', col: '#ffd060', k: 1.2, sc: 1.4 }, land: { kinds: ['burntTree', 'brokenBanner', 'emberVein'], patch: ['#191214', '#2a2629'], cover: true },
     mix: [{ t: 0, mix: { bat: 3, skeleton: 4, ghost: 2, golem: 2, bomber: 2, charger: 3, splitter: 1 } }, { t: 70, mix: { bat: 4, skeleton: 4, ghost: 3, golem: 2, bomber: 2, charger: 3, splitter: 1 } }], elites: [60, 110],
     events: [{ t: 40, kind: 'circle', type: 'golem', n: 24, msg: 'Quỷ khổng lồ bao vây!' }, { t: 95, kind: 'swarm', type: 'bat', n: 80, msg: 'Màn đêm cuối cùng!' }] },
 ];

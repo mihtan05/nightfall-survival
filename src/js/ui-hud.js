@@ -144,8 +144,8 @@ function startCere() {
   cere.pool = UPGRADES.map(u => u.id).filter(id => ICONS[id]);
   const box = $('cereSlots'); box.replaceChildren();
   G.choices.slice(0, 3).forEach((u, i) => {
-    const s = mkEl('span', 'slot'), img = iconEl(u.id, u.icon); s.append(img); box.append(s);
-    cere.slots.push({ el: s, img, u, stop: REDUCED_MOTION ? 0 : 0.45 + 0.2 * i, settled: false });
+    const key = u.kind === 'evo' ? 'evo:' + u.id : u.id, s = mkEl('span', 'slot'), img = iconEl(key, u.icon); s.append(img); box.append(s);
+    cere.slots.push({ el: s, img, key, stop: REDUCED_MOTION ? 0 : 0.45 + 0.2 * i, settled: false });
   });
   drawCereChest(0); show('chestCere', true); SFX.play('chestArp');
 }
@@ -153,7 +153,7 @@ function updateCere(dt) {
   cere.t += dt; cere.spinT += dt;
   for (const s of cere.slots) {
     if (s.settled) continue;
-    if (cere.t >= s.stop) { s.settled = true; if (s.img.tagName === 'IMG' && ICONS[s.u.id]) s.img.src = ICONS[s.u.id]; s.el.classList.add('set'); SFX.play('select'); }
+    if (cere.t >= s.stop) { s.settled = true; if (s.img.tagName === 'IMG' && ICONS[s.key]) s.img.src = ICONS[s.key]; s.el.classList.add('set'); SFX.play('select'); }
     else if (cere.spinT >= CFG.chestCere.spin && s.img.tagName === 'IMG' && cere.pool.length) s.img.src = ICONS[cere.pool[Math.floor(Math.random() * cere.pool.length)]];
   }
   if (cere.spinT >= CFG.chestCere.spin) cere.spinT = 0;

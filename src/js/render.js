@@ -820,6 +820,7 @@ function tileGround(cvs, camX, camY) {
 function drawGround(camX, camY) {
   const w = G.wave, i = waveIdx();
   tileGround(groundFor(i), camX, camY); drawLand(camX, camY, i, 1);
+  if (w.phase === 'boss' && G.cine && i + 1 < WAVE_DEFS.length) groundFor(i + 1);   // dựng trước 30–50 ms lúc thế giới đang dừng cho boss xuất hiện
   if (w.phase === 'rest' && i + 1 < WAVE_DEFS.length) { // nghỉ giữa đợt: nền đợt sau hiện dần
     const k = clamp(w.t / CFG.restTime, 0, 1);
     ctx.globalAlpha = k; tileGround(groundFor(i + 1), camX, camY); ctx.globalAlpha = 1;   // phủ luôn cả cụm cảnh cũ
@@ -1725,9 +1726,9 @@ function renderScene() {
     ctx.setTransform(SCREEN, 0, 0, SCREEN, 0, 0); drawWeather(camX, camY, G.t, waveIdx());   // sương/tro trên lightmap, dưới đạn quái
     ctx.setTransform(ZOOM, 0, 0, ZOOM, -camX * ZOOM, -camY * ZOOM);
   }
+  drawAltarUI(p, camX, camY);
   for (const s of G.shots.items) if (vis(s)) draw(ctx, s, 'shot'); // đạn quái luôn nằm trên mọi hiệu ứng
   drawWarnings(p);
-  drawAltarUI(p, camX, camY);
   drawTexts(vis);
   // chỉ hướng boss khi boss ngoài màn hình
   const b = G.boss;

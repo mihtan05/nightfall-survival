@@ -53,7 +53,7 @@ const CFG = {
   // Đèn thế giới (V8 G3): mỗi ô lưới cell×cell đơn vị có đúng 1 nguồn sáng ở giữa ô ± jit (theo hash, cố định) → khung 640×360 luôn thấy 1–6 đèn;
   // bán kính đèn r × WAVE_DEFS[i].props.k; độ sáng 1 − flick·(1 − sóng), sóng = trung bình 2 sin lệch pha (flickHz), giảm loé thì đứng yên ở 1 − flick;
   // menuA: ở menu không có lightmap, đèn là quầng cộng sáng nhẹ với độ đậm này
-  altar: { at: 25, dist: 300, r: 34, hold: 2.5, drain: 0.5, show: 120, light: 90, duel: { dist: 170, tele: 1, hp: 1 } },   // V9 T4: giây xuất hiện trong đợt, cách người chơi, bán kính đứng, giây trụ, tốc độ tụt khi bước ra, cách bao xa thì hiện nhãn, bán kính đèn; duel: tinh anh thách đấu
+  altar: { at: 25, dist: 300, r: 34, hold: 2.5, drain: 0.5, show: 120, light: 90, duel: { dist: 170, tele: 1, hp: 1.5 } },   // V9 T4: giây xuất hiện trong đợt, cách người chơi, bán kính đứng, giây trụ, tốc độ tụt khi bước ra, cách bao xa thì hiện nhãn, bán kính đèn; duel: tinh anh thách đấu
   land: { cell: 400, jit: 40, clearA: 0.5 },   // V9 T1: lưới cụm cảnh (xê nửa ô so với lưới đèn), độ đậm khi bật Dễ nhìn
   props: { cell: 400, jit: 60, flick: 0.12, flickHz: 7, r: 95, menuA: 0.3 },
 };

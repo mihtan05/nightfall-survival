@@ -873,9 +873,11 @@ window.runChecks = async function () {
     const before = img().src === ICONS.knife; v.evolve('knife'); const after = img().src === ICONS['evo:knife'];
     const book = bookIcon('evo:knife').src === ICONS['evo:knife'], recipe = !!evoRecipe('knife', 8, 3).querySelector('.rn img');
     const vals = Object.values(cover);
+    // Nghi thức mở rương: ô dừng lại ở icon của dạng tiến hoá, không phải icon cũ
+    const chBak = G.choices; G.choices = [{ id: 'knife', kind: 'evo', icon: '?' }]; startCere(); const im = document.querySelector('#cereSlots img'), c0 = im.src; updateCere(5); const chest = c0 === ICONS['evo:knife'] && im.src === c0; endCere(); G.choices = chBak;
     ok('V9-3', '3.1 12 icon vũ khí vẽ bằng code, phủ 35–65% ô, không trùng; tiến hoá thì HUD, sổ tay, công thức dùng icon mới',
-      vals.every(x => x >= 0.35 && x <= 0.65) && srcs.size === 12 && byCode && before && after && book && recipe,
-      `phủ ${(Math.min(...vals) * 100).toFixed(0)}–${(Math.max(...vals) * 100).toFixed(0)}%, ${srcs.size}/12, code ${byCode}, HUD ${before}/${after}, sổ ${book}, công thức ${recipe}`);
+      vals.every(x => x >= 0.35 && x <= 0.65) && srcs.size === 12 && byCode && before && after && book && recipe && chest,
+      `phủ ${(Math.min(...vals) * 100).toFixed(0)}–${(Math.max(...vals) * 100).toFixed(0)}%, ${srcs.size}/12, code ${byCode}, HUD ${before}/${after}, sổ ${book}, công thức ${recipe}, rương ${chest}`);
   }
   { // ---- V9-4 (T3): trăng khuyết ----
     const has = typeof moonImg === 'function'; let wide = 99, diff = 0; const imgs = new Set();
@@ -901,6 +903,11 @@ window.runChecks = async function () {
     }
     ok('V9-1', '1.1 Cụm cảnh: luôn thấy ≥ 1 ở mọi đợt, cả màn dọc; cố định theo toạ độ; 12 loại không dùng chung, không loại nào rỗng; vô tận không lỗi',
       has && mn >= 1 && same && uniq === 12 && size && fill >= 8 && end === 'ok', `ít nhất ${mn}, cố định ${same}, ${uniq}/12 loại, cỡ ${size}, phủ ≥ ${fill.toFixed(0)}%, vô tận ${end}`);
+  }
+  { // ---- V9-6 (review): nền đợt sau dựng lúc màn boss xuất hiện (thế giới đang dừng), không phải lúc boss chết ----
+    fresh(); v.skipTo(0); for (const k in groundCvs) delete groundCvs[k]; render(1); const truoc = !!groundCvs[1];
+    G.wave.phase = 'boss'; v.spawnBoss('bossZombie'); render(1); const sau = !!groundCvs[1]; G.cine = null; G.enemies.clear(); G.boss = null;
+    ok('V9-6', '1.3 Nền đợt sau dựng sẵn khi boss xuất hiện, boss chết không khựng hình', !truoc && sau, `trước ${truoc}, sau ${sau}`);
   }
   { // ---- V9-2 (T1): địa hình không làm quái khó nhìn hơn v8h, màu phát sáng theo luật V7 ----
     const hue = h => { const [r, g, b] = [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255), M = Math.max(r, g, b), m = Math.min(r, g, b), d = M - m;
@@ -945,6 +952,9 @@ window.runChecks = async function () {
       R.tui = new Set(seen.slice(0, 3)).size === 3 && seen.length === 4;
       // Ván mới sạch
       base(); v.altar('pact'); P().buffs.pact = 45; startGame(); R.sach = !G.altar && !P().buffs.pact && !P().buffs.bless && G.altarBag.length === 0;
+    // Đạn quái luôn vẽ trên nhãn và vòng của bàn thờ
+    { base(); v.altar('bless'); enemyShoot(P().x + 40, P().y, 0, 0, 1); const seq = [], d0 = window.draw, u0 = window.drawAltarUI; window.draw = (...a) => { if (a[2] === 'shot') seq.push('đạn'); d0(...a); }; window.drawAltarUI = (...a) => { seq.push('nhãn'); u0(...a); };
+      try { render(1); } finally { window.draw = d0; window.drawAltarUI = u0; G.shots.clear(); } R.danTren = seq.join() === 'nhãn,đạn'; }
     // Hình, HUD: vẽ được ở mọi công tắc; ô hiệu ứng có tên + icon; mũi tên chỉ khi ngoài màn; nhãn không tràn khung 360 đơn vị
     base(); const S0 = { light: SETTINGS.light, clear: SETTINGS.clear, noFlash: SETTINGS.noFlash };
     try { for (const k in ALTARS) for (let m = 0; m < 8; m++) { Object.assign(SETTINGS, { light: !!(m & 1), clear: !!(m & 2), noFlash: !!(m & 4) }); v.altar(k).k = 0.5; render(1); if (k === 'duel') { Object.assign(G.altar, { used: true, t: 0.5, sx: P().x + 100, sy: P().y }); render(1); } } R.ve = typeof drawAltar === 'function'; } catch (e) { R.ve = false; }

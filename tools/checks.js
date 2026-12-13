@@ -917,6 +917,38 @@ window.runChecks = async function () {
     ok('V9-2', '1.2 Quái không chìm hơn khi có địa hình quá 2 điểm (trung vị và chỗ kém nhất, 12 chỗ × 4 đợt); màu phát sáng của cụm cảnh lệch ≥ 35° so với vùng nguy hiểm',
       m.every((r, i) => r.every((x, k) => x >= BASE[i][k] - 2)) && glows.every(d => d >= 35), `${m.map((r, i) => r.map((x, k) => `${BASE[i][k].toFixed(1)}→${x.toFixed(1)}`).join(' / ')).join(' · ')} %, sắc độ ${glows.map(Math.round).join(', ') || 'không có'}`);
   }
+  { // ---- V9-5 (T4): bàn thờ ----
+    const R = {}, has = typeof updateAltar === 'function';
+    if (has) {
+      const base = () => { fresh(); P().hp = P().maxHp = 1e6; G.xpNeed = 1e9; G.enemies.clear(); }, calmTick = s => { for (let i = 0; i < s * 10; i++) { G.enemies.clear(); v.tick(0.1); } };
+      const go = () => { P().x = G.altar.x; P().y = G.altar.y; };
+      base(); calmTick(24.8); R.som = !G.altar; calmTick(0.4); R.dung25 = !!G.altar && Math.abs(Math.hypot(G.altar.x - P().x, G.altar.y - P().y) - 300) < 1;
+      go(); calmTick(1.5); const k1 = G.altar.k; P().x += 200; calmTick(1); R.tut = k1 > 0.5 && G.altar.k < k1 && G.altar.k > 0;   // bước ra: tụt dần, không về 0 ngay
+      go(); G.state = 'levelup'; const k2 = G.altar.k; v.tick(3); R.theDung = G.altar.k === k2; G.state = 'play';                     // đang chọn thẻ: đứng yên
+      // Phước lành
+      base(); const d0 = dmgMul(P()); v.altar('bless'); calmTick(2.4); const chua = !P().buffs.bless; calmTick(0.3);
+      R.phuoc = chua && Math.abs(dmgMul(P()) / d0 - 1.3) < 1e-9 && P().buffs.bless > 39; P().hp = 100; calmTick(5); R.hoi = Math.abs(P().hp - 110) < 1;
+      calmTick(40); R.hetPhuoc = dmgMul(P()) === d0;
+      // Khế ước: quái thường nhanh 25%, boss không; kinh nghiệm ×1,5
+      const run = (type, pact) => { base(); P().buffs.pact = pact ? 45 : 0; const e = type === 'boss' ? v.spawnBoss('boss') : spawnEnemy(type); Object.assign(e, { x: P().x + 300, y: P().y, speed: 50, nextSkill: 99 }); const x = e.x; v.tick(0.5); return x - e.x; };
+      R.nhanh = Math.abs(run('golem', true) / run('golem', false) - 1.25) < 0.03; R.boss = Math.abs(run('boss', true) / run('boss', false) - 1) < 0.03;
+      base(); P().buffs.pact = 45; const x0 = G.xp; addXp(10); R.kn = Math.abs(G.xp - x0 - 15 * P().xpMul) < 1e-6;
+      // Thách đấu: đúng 1 tinh anh, hạ rơi đúng 1 rương; quái dùng lại từ kho không rơi rương
+      const prizes = () => G.enemies.items.filter(e => !e.dead && e.prize), chests = () => G.gems.items.filter(g => g.kind === 'chest').length;
+      base(); v.altar('duel'); v.tick(2.6); v.tick(1.2); R.duel = prizes().length === 1 && prizes()[0].elite;
+      if (R.duel) { const e = prizes()[0]; e.x = P().x + 250; killEnemy(e); R.ruong = chests() === 1; v.tick(0.1); for (let i = 0; i < 20; i++) killEnemy(spawnEnemy('skeleton', P().x + 260, P().y)); R.khongLay = chests() === 1; }
+      // Boss ra ngay sau khi kích hoạt: tinh anh vẫn tới; bàn thờ chưa dùng thì biến mất
+      base(); v.altar('duel'); v.tick(2.6); G.wave.phase = 'boss'; v.spawnBoss('bossZombie'); v.tick(1.5); R.bossRa = prizes().length === 1;
+      base(); v.altar('bless'); G.altar.x += 500; G.wave.phase = 'boss'; v.spawnBoss('bossZombie'); v.tick(0.2); R.bien = !G.altar;
+      // Túi: 3 đợt đầu đủ 3 loại; mỗi đợt đúng một
+      base(); const seen = []; for (let i = 0; i < 4; i++) { v.skipTo(i); calmTick(25.3); seen.push(G.altar && G.altar.kind); G.altar = null; calmTick(1); if (G.altar) seen.push('thừa'); }
+      R.tui = new Set(seen.slice(0, 3)).size === 3 && seen.length === 4;
+      // Ván mới sạch
+      base(); v.altar('pact'); P().buffs.pact = 45; startGame(); R.sach = !G.altar && !P().buffs.pact && !P().buffs.bless && G.altarBag.length === 0;
+    }
+    const bad = Object.keys(R).filter(k => !R[k]);
+    ok('V9-5', '5.1 Bàn thờ: hiện giây 25, trụ 2,5 giây, 3 loại đúng tác dụng và hết hạn, không lỗi khi boss ra / chọn thẻ / chơi lại', has && !bad.length, has ? (bad.length ? 'sai: ' + bad.join(', ') : `${Object.keys(R).length} điều kiện`) : 'chưa có updateAltar');
+  }
   SFX.intensity = 0; SFX.ducked = false; SFX.lowMix = false; SFX.applyVolumes();
   G.enemies.clear(); G.boss = null; G.zones.length = 0;
   CFG.hints.on = true;

@@ -6,7 +6,7 @@ const G = {
   state: 'menu', t: 0, kills: 0, level: 1, xp: 0, xpNeed: CFG.xpFor(1), pending: 0, spawnAcc: 0, shake: 0,
   boss: null, won: false, chestOpen: false, typeCount: {}, stepId: 0, stats: newStats({}), cine: null, slowT: 0, booms: [], gainT: 0, gemStreak: 0, gemLast: -1,
   hitStop: 0, warns: [], zones: [], decals: [], zapFlash: 0, zapFlashA: 0, freezeT: 0, combo: 0, comboT: 0, comboStep: 0, comboEnd: 0, calloutT: -9, flashT: 0, flashColor: '#fff', crateT: 0, diffT: 0, lvlWait: 0, dmgAvg: 0,
-  wave: { i: 0, phase: 'fight', t: 0, evIdx: 0, announced: false },
+  wave: { i: 0, phase: 'fight', t: 0, evIdx: 0, announced: false }, altar: null, altarBag: [],
   player: null,
   sfx: new Pool(() => ({})),
   enemies: new Pool(() => ({})),
@@ -90,13 +90,13 @@ function newPlayer(start = 'bolt') {
     armor: 0, regen: 0, mDmg: 1 + 0.04 * metaLv('dmg'), mCd: 1, mArea: 1, xpMul: 1 + 0.05 * metaLv('xp'),
     iframe: 0, hurtT: 0, face: 1, dirX: 1, dirY: 0, moving: false, anim: 0,
     dashT: 0, dashCd: 0, dashX: 1, dashY: 0, trail: [], trailN: 0, sq: null,
-    buffs: { shield: 0, speed: 0, rage: 0, xp2: 0 }, shieldHits: 0,   // hiệu ứng tạm thời từ vật phẩm (giây còn lại)
+    buffs: { shield: 0, speed: 0, rage: 0, xp2: 0, bless: 0, pact: 0 }, shieldHits: 0,   // hiệu ứng tạm thời từ vật phẩm / bàn thờ (giây còn lại)
     levels: { [start]: 1 },
     weapons: { [start]: newWeapon(start) },
   };
 }
-// Hệ số sát thương thực tế (gồm thuốc cuồng nộ)
-function dmgMul(p) { return p.mDmg * (p.buffs.rage > 0 ? 1.5 : 1); }
+// Hệ số sát thương thực tế (gồm thuốc cuồng nộ, bàn thờ Phước lành)
+function dmgMul(p) { return p.mDmg * (p.buffs.rage > 0 ? 1.5 : 1) * (p.buffs.bless > 0 ? ALTARS.bless.dmg : 1); }
 
 function resetWorld() {
   for (const k of POOLS) G[k].clear();
@@ -109,7 +109,7 @@ function resetWorld() {
     cine: null, slowT: 0, booms: [], gainT: 0, gemStreak: 0, gemLast: -1, rerolls: CFG.rerolls + metaRoll(metaLv('roll')).rerolls,
     stats: newStats({ [SETUP.start]: 0 }), bookNew: [], bookSeen: Object.fromEntries(META.book.map(k => [k, true])), misDone: [], freshSkins: [],
     nm: SETUP.nm, easy: SETUP.easy && !SETUP.nm, endless: false, bossKills: 0, evolved: false, soulsGiven: 0, endDefs: {}, novaFreeAt: 0, healT0: -9, healAmt: 0,
-    wave: { i: 0, phase: 'fight', t: 0, evIdx: 0, announced: false },
+    wave: { i: 0, phase: 'fight', t: 0, evIdx: 0, announced: false }, altar: null, altarBag: [],
   });
   bookAdd('w:' + SETUP.start);
   for (let i = 0; i < 3; i++) spawnCrate(rand(110, 240)); // vài thùng gỗ ngay đầu trận
@@ -137,7 +137,7 @@ function spawnEnemy(type, x, y) {
   e.shotDmg = def.ranged ? def.ranged.dmg * dm : 0;
   e.shootT = def.ranged ? rand(1, def.ranged.cd) : 2.5;
   e.flash = 0; e.pop = 0; e.kx = 0; e.ky = 0; e.anim = Math.random() * 10; e.face = 1; e.orbCd = 0; e.auraCd = 0;
-  e.tele = false; e.warned = false; e.txt = null; e.frozen = false; e.fade = 0; e.skill = null; e.stunT = 0; e.slowT = 0; e.raged = false; e.sc = 1; e.elite = false; e.chPhase = 0; e.chT = rand(1, 3); e.chDir = 0;
+  e.tele = false; e.warned = false; e.txt = null; e.frozen = false; e.fade = 0; e.skill = null; e.stunT = 0; e.slowT = 0; e.raged = false; e.sc = 1; e.elite = false; e.prize = false; e.chPhase = 0; e.chT = rand(1, 3); e.chDir = 0;
   e.hpLag = 0; e.inT = Math.abs(x - p.x) < VW / 2 && Math.abs(y - p.y) < VH / 2 ? CFG.spawnIn : 0; // sinh ngay trong tầm nhìn → hiện dần (chỉ là hình ảnh)
   return e;
 }
@@ -164,6 +164,37 @@ function updateCrates(dt) {
   G.crateT -= dt; if (G.crateT > 0) return;
   G.crateT = CFG.crates.every;
   if ((G.typeCount.crate || 0) < CFG.crates.max) spawnCrate(ringDist() * rand(0.8, 1.3));
+}
+
+/* ---------- Bàn thờ (V9 T4): không phải quái, nằm riêng ở G.altar ----------
+   Hiện một lần mỗi đợt (cờ G.wave.altarDone), biến mất khi boss ra hoặc đổi đợt nếu chưa dùng. */
+function spawnAltar(kind) {
+  const p = G.player, a = Math.random() * TAU, d = CFG.altar.dist;
+  if (!kind) { if (!G.altarBag.length) G.altarBag = shuffle(Object.keys(ALTARS)); kind = G.altarBag.pop(); }   // túi 3 loại, rút hết mới xáo lại
+  banner('Bàn thờ xuất hiện!', ALTARS[kind].name); SFX.play('milestone');
+  return G.altar = { kind, x: p.x + Math.cos(a) * d, y: p.y + Math.sin(a) * d, k: 0, wave: G.wave.i, used: false, t: 0 };
+}
+function useAltar(A) {
+  const p = G.player, D = ALTARS[A.kind], C = CFG.altar.duel;
+  A.used = true;
+  banner(D.name, D.desc); SFX.play('pickup');
+  const f = addFx('ring', A.x, A.y, 0.45); f.maxR = CFG.altar.r * 2.5; f.color = D.color; burst(A.x, A.y - 10, D.color, 20, 160, 3, 0.6);
+  if (A.kind === 'duel') { const a = Math.random() * TAU; A.t = C.tele; A.sx = p.x + Math.cos(a) * C.dist; A.sy = p.y + Math.sin(a) * C.dist; }
+  else { p.buffs[A.kind] = D.dur; G.altar = null; }
+}
+function updateAltar(dt) {
+  const w = G.wave, C = CFG.altar, p = G.player;
+  if (w.phase === 'fight' && w.t >= C.at && !w.altarDone) { w.altarDone = true; spawnAltar(); }
+  const A = G.altar; if (!A) return;
+  if (A.used) {   // Thách đấu: chờ hết báo trước rồi gọi tinh anh, kể cả khi boss đã ra
+    if ((A.t -= dt) > 0) return;
+    const e = spawnElite(); e.x = A.sx; e.y = A.sy; e.inT = CFG.spawnIn; e.prize = true; e.maxHp = e.hp *= C.duel.hp;
+    G.altar = null; return;
+  }
+  if (w.phase !== 'fight' || w.i !== A.wave) { G.altar = null; return; }
+  const inside = (p.x - A.x) ** 2 + (p.y - A.y) ** 2 < C.r * C.r;
+  A.k = clamp(A.k + dt / C.hold * (inside ? 1 : -C.drain), 0, 1);
+  if (A.k >= 1 - 1e-9) useAltar(A);
 }
 
 /* ---------- Đợt quái: đánh → boss → nghỉ → đợt sau; hạ boss cuối là thắng ---------- */
@@ -542,7 +573,7 @@ function updateEnemies(dt) {
       e.x = p.x + Math.cos(a) * R; e.y = p.y + Math.sin(a) * R; continue;
     }
     e.orbCd -= dt; e.auraCd -= dt;
-    let spd = e.speed;
+    let spd = p.buffs.pact > 0 && !e.boss ? e.speed * ALTARS.pact.speed : e.speed;   // Khế ước: quái thường nhanh hơn (cú lao của Kỵ sĩ xương giữ nguyên)
     if (aura && d < auraR + e.r) {
       if (!e.boss) spd *= 1 - aura.slow;
       if (e.auraCd <= 0) { e.auraCd = aura.tick; hitEnemy(e, aura.dmg * dmgMul(p), -dx, -dy, 0.15, 'spore', 'aura'); if (e.dead) continue; }
@@ -798,6 +829,7 @@ function killEnemy(e) {
       const a = k / def.split.n * TAU + Math.random(), m = spawnEnemy(def.split.type, e.x + Math.cos(a) * 12, e.y + Math.sin(a) * 12);
       m.kx = Math.cos(a) * def.split.kb; m.ky = Math.sin(a) * def.split.kb;
     }
+    if (e.prize) dropPickup(e.x, e.y, 'chest', 0);   // tinh anh thách đấu: rương như của boss
     if (e.elite) { dropPickup(e.x + 10, e.y, rollItem(), 0); burst(e.x, e.y, '#ffd166', 24, 200, 3, 0.6); }
     const P = G.player, aw = P.weapons.aura;
     if (aw && aw.evo && Math.hypot(e.x - P.x, e.y - P.y) < aw.radius * P.mArea + e.r) {
@@ -899,6 +931,7 @@ function updateFx(dt) {
 function addXp(v) {
   if (G.player) v *= G.player.xpMul || 1;          // nâng cấp vĩnh viễn Ham học
   if (G.player && G.player.buffs.xp2 > 0) v *= 2; // sách cổ: x2 kinh nghiệm
+  if (G.player && G.player.buffs.pact > 0) v *= ALTARS.pact.xp;
   G.xp += v;
   while (G.xp >= G.xpNeed) {
     G.xp -= G.xpNeed; G.level++; G.xpNeed = CFG.xpFor(G.level); G.pending++;
@@ -966,7 +999,8 @@ function update(dt) {
   }
   if (v.x) p.face = v.x > 0 ? 1 : -1;
   p.iframe -= dt; p.hurtT -= dt; if (p.sq) p.sq.t -= dt; G.shake = Math.max(0, G.shake - 30 * dt);
-  if (p.regen) p.hp = Math.min(p.maxHp, p.hp + p.regen * dt);
+  const regen = p.regen + (p.buffs.bless > 0 ? ALTARS.bless.regen : 0);
+  if (regen) p.hp = Math.min(p.maxHp, p.hp + regen * dt);
   p.hpLag = p.hpLag > p.hp ? p.hpLag + (p.hp - p.hpLag) * Math.min(1, dt * CFG.barLag) : p.hp; // vệt trễ của thanh máu
 
   const tc = G.typeCount; for (const k in tc) tc[k] = 0;
@@ -974,6 +1008,7 @@ function update(dt) {
   updateWave(dt);
   if (G.state !== 'play') return; // vừa thắng
   updateCrates(dt);
+  updateAltar(dt);
   G.grid.reset(); for (const e of G.enemies.items) G.grid.insert(e);
   updateEnemies(dt);
   G.grid.reset(); for (const e of G.enemies.items) if (!e.dead) G.grid.insert(e);

@@ -53,6 +53,7 @@ const CFG = {
   // Đèn thế giới (V8 G3): mỗi ô lưới cell×cell đơn vị có đúng 1 nguồn sáng ở giữa ô ± jit (theo hash, cố định) → khung 640×360 luôn thấy 1–6 đèn;
   // bán kính đèn r × WAVE_DEFS[i].props.k; độ sáng 1 − flick·(1 − sóng), sóng = trung bình 2 sin lệch pha (flickHz), giảm loé thì đứng yên ở 1 − flick;
   // menuA: ở menu không có lightmap, đèn là quầng cộng sáng nhẹ với độ đậm này
+  altar: { at: 25, dist: 300, r: 34, hold: 2.5, drain: 0.5, show: 120, light: 90, duel: { dist: 170, tele: 1, hp: 1 } },   // V9 T4: giây xuất hiện trong đợt, cách người chơi, bán kính đứng, giây trụ, tốc độ tụt khi bước ra, cách bao xa thì hiện nhãn, bán kính đèn; duel: tinh anh thách đấu
   land: { cell: 400, jit: 40, clearA: 0.5 },   // V9 T1: lưới cụm cảnh (xê nửa ô so với lưới đèn), độ đậm khi bật Dễ nhìn
   props: { cell: 400, jit: 60, flick: 0.12, flickHz: 7, r: 95, menuA: 0.3 },
 };
@@ -520,9 +521,16 @@ CFG.toast = { gap: 1, life: 2.8, max: 3 }; // thông báo mốc bên phải màn
 // C4: gợi ý theo ngữ cảnh — mỗi cái hiện đúng MỘT lần (mã lưu ở META.hints, cùng chỗ với thẻ tên quái đặc biệt ENEMIES.*.hint)
 CFG.hints = { on: true, life: 5.5, near: 200 };   // on: tắt khi chạy kiểm; near: quái đặc biệt cách người chơi dưới chừng này mới giới thiệu
 const evoNear = () => Object.keys(EVOLUTIONS).find(id => G.player.levels[id] >= 1 && G.player.levels[id] <= 8 && G.player.levels[EVOLUTIONS[id].passive] >= 1);
+/* Bàn thờ (V9 T4): mỗi đợt một cái, đứng trong vòng CFG.altar.hold giây để dùng. Khoá cũng là tên trong p.buffs (bless, pact). */
+const ALTARS = {
+  bless: { name: 'Phước lành', color: '#5cc8ff', dur: 40, dmg: 1.3, regen: 2, desc: '40 giây: +30% sát thương, hồi 2 máu/giây' },
+  pact:  { name: 'Khế ước',    color: '#b583ff', dur: 45, xp: 1.5, speed: 1.25, desc: '45 giây: kinh nghiệm ×1,5 · quái nhanh hơn 25%' },
+  duel:  { name: 'Thách đấu',  color: '#ffd166', desc: 'Gọi một tinh anh · hạ nó rơi rương' },
+};
 const HINTS = [
   { id: 'move', text: 'WASD / kéo ngón tay để di chuyển · vũ khí tự bắn', test: () => G.t >= 1 },
   { id: 'gem',  text: 'Nhặt ngọc để lên cấp', test: () => G.gems.items.some(g => g.kind === 'xp') },
+  { id: 'altar', text: 'Đứng cạnh bàn thờ để kích hoạt', test: () => !!G.altar },
   { id: 'dash', text: 'Vùng đỏ sắp nổ! Space / nút tròn để lướt né', test: () => G.zones.length > 0 },
   { id: 'evo',  text: () => { const id = evoNear(), E = EVOLUTIONS[id]; return `${WEAPONS[id].name} cấp 8 + ${PASSIVES.find(p => p.id === E.passive).name} cấp ${CFG.evo.passiveLvl} → thẻ TIẾN HOÁ ${E.name}`; }, test: () => !!evoNear() },
 ];

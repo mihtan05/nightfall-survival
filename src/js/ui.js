@@ -189,6 +189,7 @@ window.__vs = {
   spawn: (n, type = 'bat') => { for (let i = 0; i < n; i++) spawnEnemy(type); },
   reroll: () => reroll(true),
   spawnElite: type => spawnElite(type),
+  altar: kind => Object.assign(spawnAltar(kind), { x: G.player.x, y: G.player.y }),   // đặt bàn thờ ngay chỗ người chơi
   outline: o => { Object.assign(CFG.outline, o); sheetGen++; render(); return CFG.outline; }, // chỉnh viền sprite ngay lúc chạy
   evolve: id => { const p = G.player; window.__vs.give(id, 8); p.levels[id] = 9; evoCard(id).apply(p); renderOwned(); },
   give: (id, lvl = 1) => { const u = UPGRADES.find(x => x.id === id); for (let l = (G.player.levels[id] || 0) + 1; l <= lvl; l++) { G.player.levels[id] = l; u.apply(G.player, l); } renderOwned(); },

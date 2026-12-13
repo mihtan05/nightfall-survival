@@ -16,6 +16,7 @@ Game sinh tồn góc nhìn từ trên xuống, kiểu "bullet heaven": vũ khí 
 ## Nội dung game
 
 - **4 đợt quái**, mỗi đợt kết thúc bằng một boss có kỹ năng riêng. Mọi đòn của boss đều có báo trước bằng hình và bằng tiếng. Hạ boss đợt 4 là thắng; sau đó có thể chơi tiếp chế độ vô tận.
+- **Bàn thờ:** mỗi đợt hiện một cái ở giây 25. Đứng trong vòng 2,5 giây để nhận Phước lành (mạnh hơn, hồi máu), Khế ước (thêm kinh nghiệm nhưng quái nhanh hơn) hoặc Thách đấu (một tinh anh, hạ nó rơi rương). Bỏ qua không bị phạt.
 - **6 vũ khí × 8 cấp:** Huyết Tiễn, Vòng Huyết Nguyệt, Lôi Phạt, Dao Bạc, Hào Quang Độc, Sóng Xung Kích. Vũ khí đổi hình ở cấp 4 và cấp 8 (cột mốc). Ghép với đúng món bị động thì vũ khí tiến hoá.
 - **Quái:** 8 loại thường (có Quỷ nổ, Nhớt mẹ tách đôi, Kỵ sĩ xương lao thẳng), quái tinh anh, và thùng gỗ rơi vật phẩm (bom, nam châm, khiên, đồng hồ băng…).
 - **Trong một ván:** chuỗi hạ gục (combo), nghi thức mở rương, thông báo mốc, máu thấp có nhịp tim.
@@ -31,6 +32,7 @@ Game sinh tồn góc nhìn từ trên xuống, kiểu "bullet heaven": vũ khí 
 | V6 / QA (`KE_HOACH_QA.md`) | Lưới an toàn, bố cục co giãn, cân bằng C3, gợi ý ván đầu, tay cầm, cài đặt menu, vô tận 4 luật, mức Dễ, PWA ngoại tuyến | Xong (C1–C6, C8) |
 | V7 (`KE_HOACH_V7.md`) | Ánh sáng đêm (lightmap), luật màu, phản hồi trúng đòn, độ đậm hiệu ứng, đo bus âm thanh, nhạc thích ứng + tiếng nền, âm theo khoảng cách, 5 bản nhạc theo giai đoạn | Xong (`v7i`) |
 | V8 (`KE_HOACH_V8.md`) | Hạ hàng loạt không loá trắng + gộp số sát thương, đèn cố định theo đợt (sprite Niji CC0), vết loang khi quái chết, sương/bụi/tro, nhân vật bóp-giãn | Xong (`v8h`) |
+| V9 (`KE_HOACH_V9.md`) | Địa hình riêng cho 4 đợt, icon vũ khí vẽ lại (kèm dạng tiến hoá), Vòng Huyết Nguyệt là trăng khuyết, bàn thờ mỗi đợt | Xong (`v9e`) |
 
 V5 gồm:
 1. Viền sprite mảnh và đều.
@@ -44,7 +46,7 @@ V5 gồm:
 9. Nhiệm vụ, sổ tay sưu tầm, menu sống động.
 10. Sprite riêng cho quái biến thể, thêm 3 nhân vật.
 
-Kiểm tra tự động: `runChecks()` đạt **79/79** tiêu chí (`V1`–`V8`).
+Kiểm tra tự động: `runChecks()` đạt **85/85** tiêu chí (`V1`–`V9`).
 
 **Chưa kiểm bằng người thật:**
 - Độ khó.

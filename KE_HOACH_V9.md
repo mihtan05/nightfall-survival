@@ -1,6 +1,6 @@
 # KE_HOACH_V9 — Thiết kế "Thế giới và nhận diện"
 
-> **Trạng thái:** Phần A (thiết kế) đã duyệt 13/12/2026. Phần B (các bước làm) chờ duyệt. Mốc xuất phát: `v8h`, 79 tiêu chí kiểm.
+> **Trạng thái:** đã làm xong (`v9e`, 85/85 tiêu chí), xem dòng **Kết quả** dưới từng task. Mốc xuất phát: `v8h`, 79 tiêu chí kiểm.
 
 # PHẦN A — THIẾT KẾ
 
@@ -225,6 +225,8 @@ Năm tình huống thiết kế ngụ ý nhưng dễ bị bỏ sót; mỗi dòng
 - [ ] **Bước 3:** Chụp canvas 4 đợt, cùng cảnh cho cả trước và sau: `startGame()`, `skipTo(i)`, người chơi ở `(0, 0)`, 12 golem trên vòng 200 đơn vị, `G.t = 5`, `render(1)`, `cv.toDataURL()`.
 - [ ] **Bước 4:** Chạy `runBot()` 20 ván trên tiến trình trắng, ghi số ván thắng. Đây là mốc cho Task 7; mốc C3 (11/20) đo từ trước V7.
 
+**Kết quả:** 79/79; `render(1)` 0,8 ms (≈ 300 quái); bot `v8h` 20 ván thắng 9, thời gian trung vị 650 giây.
+
 ---
 
 ### Task 1: Icon vũ khí (T2)
@@ -265,6 +267,8 @@ Năm tình huống thiết kế ngụ ý nhưng dễ bị bỏ sót; mỗi dòng
 - [ ] **Bước 6:** Chụp HUD, bảng chọn thẻ và sổ tay ở 1280×720 và 375×812. Icon nào không nhận ra thì sửa dáng.
 - [ ] **Bước 7:** VER `v9a`, commit `V9 T2: icon riêng cho vũ khí và dạng tiến hoá`.
 
+**Kết quả:** `V9-3` đạt. Icon Hào Quang Độc lúc đầu phủ 71% ô (trượt), thu nhỏ khói còn 64%.
+
 ---
 
 ### Task 2: Trăng khuyết (T3)
@@ -295,6 +299,8 @@ Năm tình huống thiết kế ngụ ý nhưng dễ bị bỏ sót; mỗi dòng
 - [ ] **Bước 4:** Đổi chữ đúng như mục 6 Phần A. `SPRITES.orb` giữ nguyên (tiêu chí Giai đoạn 2 còn kiểm).
 - [ ] **Bước 5:** Chạy bộ kiểm → `V9-4` đạt; V7-2 (màu cách đỏ ≥ 35°) và `EXP8` vẫn đạt.
 - [ ] **Bước 6:** VER `v9b`, commit `V9 T3: Vòng Huyết Nguyệt thành trăng khuyết`.
+
+**Kết quả:** `V9-4` đạt, sát thương vòng không đổi.
 
 ---
 
@@ -363,6 +369,8 @@ window.contrastMap = function () {   // 12 chỗ × 4 đợt: [trung vị, thấ
 - [ ] **Bước 8: DỪNG, hỏi người dùng.** Gửi ảnh đợt 1 trước/sau. Chưa đồng ý về phong cách thì chưa vẽ ba đợt còn lại.
 - [ ] **Bước 9:** Commit `V9 T1: khung cụm cảnh và địa hình đợt 1` (chưa đổi VER).
 
+**Kết quả:** người dùng duyệt ảnh. Hai chỗ khác kế hoạch: `V9-2` so cùng một cảnh khi tắt và bật địa hình trong một lần chạy (số tuyệt đối trôi tới 3 điểm giữa các lần đo); giữ cả 12 ảnh cụm cảnh trong bộ nhớ (≈ 2 MB) thay vì xoá bớt.
+
 ---
 
 ### Task 4: Địa hình đợt 2–4 (T1)
@@ -378,6 +386,8 @@ window.contrastMap = function () {   // 12 chỗ × 4 đợt: [trung vị, thấ
 - [ ] **Bước 5:** Đo `render(1)` xen kẽ có/không `drawLand`: tăng ≤ 0,5 ms.
 - [ ] **Bước 6: DỪNG, hỏi người dùng.** Gửi 4 cặp ảnh trước/sau, kèm một ảnh đợt 3 có vùng nổ thật đặt cạnh `fissure` và `sinkhole` để kiểm chúng không giống nhau.
 - [ ] **Bước 7:** VER `v9c`, commit `V9 T1: địa hình riêng cho đợt 2–4`.
+
+**Kết quả:** người dùng duyệt ảnh. Tương phản trung vị 4 đợt 43,8→49,4; 36,0→50,8; 29,0→75,3; 48,0→102,5. `render(1)` 0,9 ms có và không có `drawLand`. Dựng nền một đợt 27–50 ms (trước ≈ 11), một lần lúc bắt đầu nghỉ.
 
 ---
 
@@ -449,6 +459,8 @@ const ALTARS = {
 - [ ] **Bước 7:** Chạy bộ kiểm → `V9-5` đạt; V6/V8 không giảm.
 - [ ] **Bước 8:** Commit `V9 T4: luật bàn thờ` (chưa đổi VER vì chưa có hình).
 
+**Kết quả:** `V9-5` đạt 17 điều kiện. Cú lao của Kỵ sĩ xương không bị Khế ước tăng tốc (vạch báo trước tính theo tốc độ lao cố định).
+
 ---
 
 ### Task 6: Hình, HUD và âm của bàn thờ (T4)
@@ -473,6 +485,8 @@ const ALTARS = {
 - [ ] **Bước 8:** Chơi tay trong pane: kích hoạt cả ba loại một lần bằng phím, và một lần ở khung 375×812 bằng joystick. Chụp ảnh từng loại.
 - [ ] **Bước 9:** VER `v9d`, commit `V9 T4: hình, HUD và âm của bàn thờ`.
 
+**Kết quả:** `V9-5` đạt 22 điều kiện; chơi được bằng phím và bằng joystick ở 375×812. Thêm: lúc kích hoạt hiện tên và tác dụng ở giữa màn.
+
 ---
 
 ### Task 7: Cân bằng, nghiệm thu, bàn giao
@@ -489,6 +503,8 @@ const ALTARS = {
 - [ ] **Bước 6:** Tắt "Ánh sáng đêm", bật "Giảm loé", bật "Dễ nhìn", từng cái một: cảnh đúng, không lỗi. Tab Vô tận đợt 6: có bàn thờ.
 - [ ] **Bước 7:** Cập nhật `CLAUDE.md` (mục V9, số tiêu chí 84, VER, tên hàm mới) và ghi **Kết quả** dưới từng task.
 - [ ] **Bước 8:** Commit `V9 Task 7: nghiệm thu, cập nhật tài liệu`. Gửi người dùng 4 cặp ảnh và phiếu dưới đây. Không push.
+
+**Kết quả:** bot 1280×720 (khoá khung nhìn), lưu trắng, 20 ván mỗi nhóm: dùng bàn thờ thắng 16/20 (2,5 bàn thờ mỗi ván), không dùng 15/20 → không làm lệch độ khó; `CFG.altar.duel.hp` 1,5. Cả hai nhóm đều trên mục tiêu C3 (thắng 5–6/10) nên độ khó chung cần chỉnh riêng. Tỉ lệ thắng của bot đổi mạnh theo khung nhìn (vòng sinh quái tính theo tầm nhìn): mọi số bot cũ không ghi khung nhìn, kể cả mốc `v8h` 9/20, không so trực tiếp được. `render(1)` 1,2–1,6 ms (≈ 270 quái, 6 vũ khí cấp 8), đợt 4 với ≈ 300 quái trong 60 giây: khung dài nhất 25 và 26 ms (hai lượt; lượt đầu có một khung 58 ms không lặp lại).
 
 ## Phiếu chơi thử cho người thật (một ván)
 

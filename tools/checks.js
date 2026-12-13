@@ -93,6 +93,25 @@ window.mixProbe = async function (sec = 8) {
     SFX.applyVolumes();
   }
 };
+// V9 T1: gọi tay được khi chỉnh màu địa hình
+window.contrastMap = function () {   // 12 chỗ × 4 đợt: [trung vị, thấp nhất] độ chênh sáng golem/nền (%), khung 1280×720
+  const P = G.player, st = G.state, out = []; G.state = 'over';   // dừng update để cảnh đứng yên
+  const lum = pts => { let s = 0; for (const [x, y] of pts) { const d = ctx.getImageData(x - 2, y - 2, 4, 4).data; for (let i = 0; i < d.length; i += 4) s += 0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2]; } return s / (pts.length * 16); };
+  for (let w = 0; w < 4; w++) {
+    const a = [];
+    for (let k = 0; k < 12; k++) {
+      __vs.skipTo(w); for (const q of ['enemies', 'gems', 'bullets', 'fx', 'sfx', 'parts', 'texts']) G[q].clear();
+      G.decals.length = 0; G.zones.length = 0; G.shake = 0; P.x = k * 337; P.y = k * 211; G.t = 5 + k * 3;
+      const ring = Array.from({ length: 20 }, (_, i) => [P.x + Math.cos(i / 20 * TAU) * 200, P.y + Math.sin(i / 20 * TAU) * 160]);
+      const scr = ring.map(([x, y]) => [Math.round(cv.width / 2 + (x - P.x) * ZOOM * SCREEN), Math.round(cv.height / 2 + (y - P.y) * ZOOM * SCREEN)]);
+      render(1); const bg = lum(scr);
+      for (const [x, y] of ring) { const e = spawnEnemy('golem', x, y); e.inT = 0; e.anim = 0; e.speed = 0; e.px = x; e.py = y; }
+      render(1); a.push(100 * Math.abs(lum(scr) - bg) / Math.max(1, bg));
+    }
+    a.sort((x, y) => x - y); out.push([(a[5] + a[6]) / 2, a[0]]);
+  }
+  G.enemies.clear(); G.state = st; return out;
+};
 window.runChecks = async function () {
   const out = [], v = __vs, G = v.G;
   const ok = (gd, name, pass, detail = '') => out.push({ giai_doan: gd, tieu_chi: name, ok: !!pass, chi_tiet: String(detail) });
@@ -868,6 +887,34 @@ window.runChecks = async function () {
     const txt = [WEAPONS.orbit.desc, ...WEAPONS.orbit.levels.map(l => l.d), COUNT_NAMES.orbit, EVOLUTIONS.orbit.desc].join(' ');
     ok('V9-4', '4.1 Trăng khuyết 4 bậc khác nhau, không rộng hơn vùng trúng (8) quá 2 đơn vị; chỉ số không đổi; chữ không còn "cầu"/"lưỡi"',
       has && wide <= 10 && diff === 4 && same && !/cầu|lưỡi/i.test(txt), `rộng ${wide.toFixed(1)}, ${diff}/4 hình, chỉ số ${same}, chữ ${!/cầu|lưỡi/i.test(txt)}`);
+  }
+  { // ---- V9-1 (T1): cụm cảnh theo đợt ----
+    const has = typeof landOnCam === 'function'; let mn = 99, same = false, uniq = 0, size = false, end = 'chưa có', vw = VW, vh = VH;
+    if (has) {
+      const walk = () => { for (let i = 0; i < 4; i++) for (let d = 0; d <= 2000; d += 50) for (const [x, y] of [[d, 50], [50, d], [-d, d]]) mn = Math.min(mn, landOnCam(x, y, [], i).length); };
+      walk(); VW = 360; VH = 780; walk(); VW = vw; VH = vh;   // cả màn dọc của điện thoại
+      same = JSON.stringify(landOnCam(123, 456, [], 1)) === JSON.stringify(landOnCam(123, 456, [], 1));
+      const all = WAVE_DEFS.flatMap(w => w.land.kinds); uniq = new Set(all).size;
+      size = all.every(k => LAND[k] && LAND[k].w >= 120 && LAND[k].w <= 240 && LAND[k].h >= 120 && LAND[k].h <= 240);
+      fresh(); v.skipTo(6); try { render(1); end = 'ok'; } catch (e) { end = e.message; }
+    }
+    ok('V9-1', '1.1 Cụm cảnh: luôn thấy ≥ 1 ở mọi đợt, cả màn dọc; cố định theo toạ độ; 12 loại không dùng chung; vô tận không lỗi',
+      has && mn >= 1 && same && uniq === 12 && size && end === 'ok', `ít nhất ${mn}, cố định ${same}, ${uniq}/12 loại, cỡ ${size}, vô tận ${end}`);
+  }
+  { // ---- V9-2 (T1): địa hình không làm quái khó nhìn hơn v8h, màu phát sáng theo luật V7 ----
+    const hue = h => { const [r, g, b] = [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255), M = Math.max(r, g, b), m = Math.min(r, g, b), d = M - m;
+      if (!d) return 0; const x = M === r ? ((g - b) / d) % 6 : M === g ? (b - r) / d + 2 : (r - g) / d + 4; return (x * 60 + 360) % 360; };
+    const hdist = (a, b) => { const d = Math.abs(hue(a) - hue(b)); return Math.min(d, 360 - d); };
+    // Mốc = cùng cảnh nhưng tắt địa hình, đo ngay trong lần chạy này: số tuyệt đối trượt ~3 điểm khi trình duyệt chuyển canvas GPU → CPU sau nhiều getImageData
+    const lightWas = SETTINGS.light, reset = () => { for (const k in groundCvs) delete groundCvs[k]; };
+    fresh(); SETTINGS.light = true; light.failed = false;
+    const dl = drawLand, gt = groundTexture; let BASE, prev = '';
+    try { drawLand = groundTexture = () => {}; reset(); for (let i = 0; i < 5; i++) { BASE = contrastMap(); const j = JSON.stringify(BASE); if (j === prev) break; prev = j; } }
+    finally { drawLand = dl; groundTexture = gt; reset(); }
+    const m = contrastMap(); SETTINGS.light = lightWas;
+    const glows = typeof LAND === 'undefined' ? [] : Object.values(LAND).filter(l => l.glow).map(l => hdist(l.glow, CFG.light.zoneCol));
+    ok('V9-2', '1.2 Quái không chìm hơn khi có địa hình quá 2 điểm (trung vị và chỗ kém nhất, 12 chỗ × 4 đợt); màu phát sáng của cụm cảnh lệch ≥ 35° so với vùng nguy hiểm',
+      m.every((r, i) => r.every((x, k) => x >= BASE[i][k] - 2)) && glows.every(d => d >= 35), `${m.map((r, i) => r.map((x, k) => `${BASE[i][k].toFixed(1)}→${x.toFixed(1)}`).join(' / ')).join(' · ')} %, sắc độ ${glows.map(Math.round).join(', ') || 'không có'}`);
   }
   SFX.intensity = 0; SFX.ducked = false; SFX.lowMix = false; SFX.applyVolumes();
   G.enemies.clear(); G.boss = null; G.zones.length = 0;

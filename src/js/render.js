@@ -448,7 +448,7 @@ function groundFor(i) {
   if (!groundCvs[i]) {
     for (const k in groundCvs) if (Math.abs(k - i) > 1) delete groundCvs[k];
     const img = ATLAS_SRC && Assets.imgs[ATLAS_SRC], gd = WAVE_DEFS[i].ground;
-    groundCvs[i] = img ? buildGroundTiles(img, gd) : buildGround(gd);
+    groundCvs[i] = img ? buildGroundTiles(img, gd, i) : buildGround(gd, i);
   }
   return groundCvs[i];
 }
@@ -480,7 +480,7 @@ function scatterDecor(g, T, N, gd) {
     DECOR[gd.decor[(h >>> 4) % gd.decor.length]](g, tx * T + (h >>> 9) % 6, ty * T + (h >>> 13) % 6);
   }
 }
-function buildGround(gd) {
+function buildGround(gd, wi) {
   const T = CFG.tile, S = T * GROUND_TILES;
   const cvs = document.createElement('canvas'); cvs.width = cvs.height = S;
   const g = cvs.getContext('2d');
@@ -493,6 +493,7 @@ function buildGround(gd) {
   }
   scatterDecor(g, T / 2, GROUND_TILES * 2, gd);
   if (gd) { g.fillStyle = gd.tint; g.fillRect(0, 0, S, S); }
+  groundTexture(g, S, wi);
   groundPatches(g, S);
   return cvs;
 }
@@ -514,9 +515,150 @@ function groundPatches(g, S) {
     else blob(x, y, r, '0,0,0', 0.28);
   }
 }
+/* Mảng chất liệu theo đợt (V9 T1): nhiễu giá trị lặp đúng chu kỳ tấm nền, cắt ngưỡng ở ô 2 đơn vị nên mép lởm chởm kiểu pixel.
+   patch[0] phủ rộng (đất), patch[1] thành từng đám, có rìa tối và vài điểm sáng. */
+function groundTexture(g, S, wi) {
+  const ld = WAVE_DEFS[wi].land; if (!ld || !ld.patch) return;
+  const M = S / 2, c = document.createElement('canvas'); c.width = c.height = M;
+  const x = c.getContext('2d'), im = x.createImageData(M, M), d = im.data;
+  const rgb = ld.patch.map(h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)));
+  const layer = (n, seed) => {   // n ô nhiễu trên cả tấm
+    const v = new Float32Array(n * n); for (let i = 0; i < n * n; i++) v[i] = (hash(i % n + seed, (i / n | 0) + wi * 97) % 1000) / 1000;
+    const sm = t => t * t * (3 - 2 * t), i0 = new Int16Array(M), i1 = new Int16Array(M), f = new Float32Array(M);
+    for (let k = 0; k < M; k++) { const q = k * n / M; i0[k] = q | 0; i1[k] = ((q | 0) + 1) % n; f[k] = sm(q - (q | 0)); }
+    return (a, b) => { const r0 = i0[b] * n, r1 = i1[b] * n, p = v[r0 + i0[a]] + (v[r0 + i1[a]] - v[r0 + i0[a]]) * f[a], q = v[r1 + i0[a]] + (v[r1 + i1[a]] - v[r1 + i0[a]]) * f[a]; return p + (q - p) * f[b]; };
+  };
+  const A = layer(7, 11), B = layer(9, 503), m = layer(37, 71), s = layer(128, 211);
+  for (let b = 0, o = 0; b < M; b++) for (let a = 0; a < M; a++, o += 4) {
+    const r = m(a, b) * 0.28 + s(a, b) * 0.14, n0 = A(a, b) * 0.58 + r, n1 = B(a, b) * 0.58 + r, grain = hash(a + 5, b + 9) % 100;
+    let q = null, al = 0, k = 1;
+    if (n0 > 0.46) { q = rgb[0]; al = n0 > 0.5 ? 190 : 110; if (grain < 5) k = 1.35; else if (grain < 12) k = 0.72; }
+    if (n1 > 0.55) { q = rgb[1]; al = 200; if (n1 < 0.565) k = 0.6; else if (grain < 8) k = 1.4; else if (grain < 22) k = 0.8; }
+    if (q) { d[o] = q[0] * k; d[o + 1] = q[1] * k; d[o + 2] = q[2] * k; d[o + 3] = al; }
+  }
+  x.putImageData(im, 0, 0);
+  g.imageSmoothingEnabled = false; g.drawImage(c, 0, 0, S, S);
+}
+
+/* ---------- Cụm cảnh (V9 T1): hình lớn nằm dưới mọi vật, không va chạm ----------
+   w, h: đơn vị thế giới (120–240); draw vẽ 1 px = 1 đơn vị. KHÔNG vẽ hình tròn khép kín, viền đứt nét hay mảng đỏ (dành cho vùng nguy hiểm).
+   glow: màu phát sáng nếu có, lệch ≥ 35° sắc độ so với CFG.light.zoneCol (kiểm ở V9-2). */
+const rects = (g, col, list) => { g.fillStyle = col; for (const r of list) g.fillRect(r[0], r[1], r[2], r[3]); };
+// Vạt đất mép lởm chởm
+function soil(g, cx, cy, rx, ry, col, seed) {
+  g.fillStyle = col;
+  for (let y = -ry; y < ry; y += 2) {
+    const w = rx * Math.sqrt(1 - (y / ry) ** 2), a = hash(seed, (y + ry) >> 2) % 9, b = hash(seed + 7, (y + ry) >> 2) % 9;
+    if (w > 4) g.fillRect(Math.round(cx - w + a - 4), cy + y, Math.round(w * 2 - a + b), 2);
+  }
+}
+const STONE = { top: '#625d76', face: '#474256', dark: '#312d3e', line: '#17131f' };
+// Bia mộ: x giữa, y chân; form 0 vòm, 1 vuông, 2 vỡ ngọn, 3 thánh giá
+function gravestone(g, x, y, w, h, form) {
+  const S = STONE, l = x - (w >> 1);
+  rects(g, '#0a080f99', [[l - 2, y - 2, w + 10, 5]]);
+  if (form === 3) {
+    const c = x - 3; rects(g, S.line, [[c - 1, y - h - 1, 8, h + 2], [l - 1, y - h + 6, w + 2, 8]]);
+    rects(g, S.face, [[c, y - h, 6, h], [l, y - h + 7, w, 6]]); rects(g, S.top, [[c, y - h, 6, 2], [l, y - h + 7, w, 1]]); rects(g, S.dark, [[c + 4, y - h + 13, 2, h - 13]]);
+    return;
+  }
+  const rows = form === 0 ? [[5, 1], [3, 1], [1, 2], [0, h - 4]] : form === 1 ? [[0, h]] : [[w * 0.55, 3], [w * 0.4, 3], [w * 0.15, 3], [0, h - 9]];
+  for (const [pad, col] of [[1, S.line], [0, S.face]]) {
+    let yy = y - h;
+    for (const [c, n] of rows) { const i = Math.round(c), r = form === 2 ? 0 : i; g.fillStyle = col; g.fillRect(l + i - pad, yy - pad, w - i - r + pad * 2, n + pad * 2); yy += n; }
+  }
+  let yy = y - h; for (const [c, n] of rows) { const i = Math.round(c); rects(g, S.top, [[l + i, yy, form === 2 ? 4 : w - i * 2, 1]]); yy += n; }
+  rects(g, S.dark, [[l + w - 3, y - h + 9, 3, h - 9], [l, y - 2, w, 2]]);
+  if (form === 2) rects(g, S.line, [[l + 4, y - 9, 2, 4], [l + 6, y - 6, 2, 3]]);
+  else { rects(g, S.line, [[x - 1, y - h + 6, 2, 9], [x - 4, y - h + 8, 8, 2]]); if (h > 24) rects(g, S.dark, [[l + 4, y - 7, w - 9, 1], [l + 4, y - 4, w - 11, 1]]); }
+}
+function mound(g, x, y, w, h, seed) { soil(g, x, y, w, h, '#15100f', seed); soil(g, x, y - 2, w - 3, h - 2, '#3a2d28', seed + 3); soil(g, x - 2, y - 4, w * 0.6, h * 0.45, '#4d3d35', seed + 5); }
+function tuft(g, x, y) { rects(g, '#3c5046', [[x, y - 5, 1, 5], [x + 2, y - 8, 1, 8], [x + 4, y - 6, 1, 6]]); rects(g, '#566b5c', [[x + 2, y - 8, 1, 2], [x + 5, y - 7, 1, 2]]); }
+// Hàng rào sắt từ x0 tới x1, chân ở y; skip: chỉ số cọc đã mất
+function ironFence(g, x0, x1, y, skip) {
+  const I = '#4c4a5e', D = '#16131d';
+  for (let x = x0, i = 0; x <= x1; x += 8, i++) {
+    if (skip.includes(i)) continue;
+    const big = i % 5 === 0, h = big ? 27 : 21;
+    rects(g, D, [[x - 1, y - h - 1, 4, h + 2]]); rects(g, I, [[x, y - h, 2, h]]); rects(g, '#75728c', [[x, y - h, 1, h - 4], [x - 1, y - h + 3, 4, 1]]);
+    if (!skip.includes(i + 1) && x + 8 <= x1) { rects(g, D, [[x + 2, y - 17, 6, 4], [x + 2, y - 7, 6, 4]]); rects(g, I, [[x + 2, y - 16, 6, 2], [x + 2, y - 6, 6, 2]]); }
+  }
+}
+const LAND = {
+  graves: { w: 216, h: 132, draw(g) {   // dãy mộ, hàng rào gãy phía sau
+    soil(g, 108, 80, 100, 46, '#1c1618b0', 21); soil(g, 108, 84, 84, 34, '#261e1fb0', 24);
+    ironFence(g, 12, 206, 44, [7, 8, 9, 10, 17, 18]);
+    g.save(); g.translate(80, 52); g.rotate(1.2); ironFence(g, 0, 16, 0, []); g.restore();   // đoạn rào đổ
+    for (const [x, y, w, h, f] of [[34, 74, 20, 26, 0], [74, 78, 18, 22, 1], [114, 74, 20, 30, 3], [152, 79, 20, 22, 2], [186, 74, 18, 26, 0]]) { gravestone(g, x, y, w, h, f); mound(g, x, y + 16, 13, 13, x); }
+    for (const [x, y] of [[16, 84], [54, 72], [94, 92], [133, 76], [170, 100], [202, 88], [58, 112], [140, 114]]) tuft(g, x, y);
+  } },
+  openGrave: { w: 150, h: 160, draw(g) {   // huyệt mộ mở, đất đào lên bên cạnh
+    soil(g, 70, 88, 64, 62, '#1c1618b0', 41); soil(g, 68, 88, 52, 52, '#261e1fb0', 44);
+    gravestone(g, 60, 50, 26, 34, 0);
+    rects(g, '#15100f', [[36, 56, 48, 74], [34, 60, 52, 64]]); rects(g, '#4d3d35', [[36, 56, 48, 2], [34, 60, 2, 60]]);
+    rects(g, '#2b211e', [[39, 60, 42, 14]]); rects(g, '#3a2d28', [[39, 60, 42, 3], [44, 67, 6, 2], [60, 65, 8, 2], [72, 69, 5, 2]]);   // vách huyệt phía xa
+    rects(g, '#050409', [[39, 74, 42, 52]]); 
+    for (const [d, col] of [[0, '#5a4130'], [2, '#33241b']]) {   // quan tài sáu cạnh, nắp thủng một góc
+      g.fillStyle = col; for (let y = 78 + d; y < 124 - d; y++) { const w = Math.round(y < 92 ? 7 + (y - 78) * 0.5 : 14 - (y - 92) * 0.2) - d; g.fillRect(60 - w, y, w * 2, 1); }
+    }
+    rects(g, '#5a4130', [[59, 86, 2, 22], [54, 92, 12, 2]]); rects(g, '#050409', [[62, 104, 7, 9], [60, 108, 5, 9], [64, 100, 4, 4]]);
+    mound(g, 112, 94, 22, 28, 47); mound(g, 106, 120, 15, 12, 49);
+    rects(g, '#15100f', [[117, 54, 5, 40]]); rects(g, '#7a5a38', [[118, 55, 3, 34]]); rects(g, '#15100f', [[113, 52, 13, 5]]); rects(g, '#8f6c46', [[114, 53, 11, 3]]); rects(g, '#6d7086', [[115, 86, 9, 7]]);   // xẻng cắm
+    for (const [x, y] of [[20, 70], [22, 118], [92, 140], [132, 70], [50, 146]]) tuft(g, x, y);
+  } },
+  gate: { w: 200, h: 220, draw(g) {   // lối đá dẫn tới cổng đổ
+    const S = STONE;
+    soil(g, 100, 128, 60, 88, '#1c1618a0', 61);
+    for (let r = 0; r < 9; r++) {   // phiến đá lát, thưa dần về phía dưới
+      const y = 82 + r * 14, off = Math.round(Math.sin(r * 0.7) * 7);
+      for (let k = 0; k < 3; k++) {
+        const h = hash(r + 83, k + 17); if (h % 10 < r - 2) continue;
+        const w = 15 + h % 6, x = 73 + k * 19 + off + (h >>> 5) % 3;
+        rects(g, '#15121c', [[x - 1, y - 1, w + 2, 12]]); rects(g, '#3d394b', [[x, y, w, 10]]); rects(g, '#545067', [[x, y, w, 1], [x, y, 1, 8]]); if (h & 64) rects(g, '#24202d', [[x + 5, y + 2, 1, 4], [x + 6, y + 5, 4, 1]]);
+      }
+    }
+    const pillar = (x, h, broken) => {
+      rects(g, '#0a080f99', [[x - 4, 74, 38, 8]]); rects(g, S.line, [[x - 1, 78 - h, 26, h + 1], [x - 4, 69, 32, 11]]);
+      rects(g, S.face, [[x, 79 - h, 24, h - 2], [x - 3, 70, 30, 9]]); rects(g, S.dark, [[x + 18, 79 - h, 6, h - 10]]); rects(g, S.top, [[x - 3, 70, 30, 1], [x, 79 - h, 2, h - 10]]);
+      for (let y = 88 - h; y < 68; y += 10) rects(g, S.dark, [[x, y, 24, 1], [x + (y % 20 ? 8 : 14), y, 1, 10]]);
+      if (broken) { g.clearRect(x - 1, 78 - h, 10, 6); g.clearRect(x + 9, 78 - h, 8, 3); rects(g, S.line, [[x - 1, 84 - h, 10, 1], [x + 9, 81 - h, 8, 1]]); }
+      else { rects(g, S.line, [[x - 4, 70 - h, 32, 10], [x + 1, 64 - h, 22, 7]]); rects(g, S.face, [[x - 3, 71 - h, 30, 8], [x + 2, 65 - h, 20, 6]]); rects(g, S.top, [[x - 3, 71 - h, 30, 1], [x + 2, 65 - h, 20, 1]]); }
+    };
+    pillar(38, 62, false); pillar(138, 38, true);
+    ironFence(g, 8, 28, 78, []); ironFence(g, 172, 190, 78, [1]);
+    g.save(); g.translate(68, 76); g.transform(1, 0.28, 0, 1.5, 0, 0); ironFence(g, 0, 24, 0, []); g.restore();   // cánh cổng còn treo, xô lệch
+    for (const [x, y, w, h] of [[126, 92, 18, 11], [150, 98, 11, 8], [116, 108, 9, 7], [166, 88, 8, 6]]) { rects(g, S.line, [[x - 1, y - 1, w + 2, h + 3]]); rects(g, S.face, [[x, y, w, h]]); rects(g, S.top, [[x, y, w, 2]]); }   // gạch rơi
+    for (const [x, y] of [[26, 92], [60, 118], [134, 130], [62, 176], [128, 190], [178, 94]]) tuft(g, x, y);
+  } },
+};
+for (const w of WAVE_DEFS) for (const k of w.land.kinds) if (!LAND[k]) LAND[k] = { w: 160, h: 160, draw() {} };
+const landList = [], landCvs = {};
+function landImg(kind) {
+  if (!landCvs[kind]) { const L = LAND[kind], c = landCvs[kind] = document.createElement('canvas'); c.width = L.w; c.height = L.h; L.draw(c.getContext('2d')); }
+  return landCvs[kind];
+}
+// Cụm cảnh có khung hình cắt vùng nhìn: mảng {x, y (tâm), h, kind}; cố định theo toạ độ
+function landOnCam(camX, camY, out, wi) {
+  const C = CFG.land, S = C.cell, J = 2 * C.jit + 1, m = 120 + C.jit, kinds = WAVE_DEFS[wi].land.kinds; out.length = 0;
+  for (let cx = Math.floor((camX - m) / S) - 1, cx1 = Math.floor((camX + VW + m) / S); cx <= cx1; cx++)
+    for (let cy = Math.floor((camY - m) / S) - 1, cy1 = Math.floor((camY + VH + m) / S); cy <= cy1; cy++) {
+      const h = hash(cx + 1301, cy + 52711), x = cx * S + S + h % J - C.jit, y = cy * S + S + (h >>> 12) % J - C.jit, kind = kinds[(h >>> 4) % kinds.length], L = LAND[kind];
+      if (x + L.w / 2 > camX && x - L.w / 2 < camX + VW && y + L.h / 2 > camY && y - L.h / 2 < camY + VH) out.push({ x, y, h, kind });
+    }
+  return out;
+}
+function drawLand(camX, camY, wi, alpha) {
+  ctx.globalAlpha = alpha * (SETTINGS.clear ? CFG.land.clearA : 1);
+  for (const q of landOnCam(camX, camY, landList, wi)) {
+    const c = landImg(q.kind);
+    if (q.h & 1) { ctx.save(); ctx.translate(q.x, q.y); ctx.scale(-1, 1); ctx.drawImage(c, -c.width / 2, -c.height / 2); ctx.restore(); }
+    else ctx.drawImage(c, q.x - c.width / 2, q.y - c.height / 2);
+  }
+  ctx.globalAlpha = 1;
+}
 /* Nền lát gạch từ atlas: 64×64 ô 16px (lặp mỗi 1024 đơn vị), ~85% là gạch thường,
    còn lại 7 kiểu gạch nứt/vỡ, thỉnh thoảng một đầu lâu; đồ trang trí theo đợt; phủ màu của đợt. */
-function buildGroundTiles(img, gd) {
+function buildGroundTiles(img, gd, wi) {
   const T = 16, N = 64, S = T * N;
   const cvs = document.createElement('canvas'); cvs.width = cvs.height = S;
   const g = cvs.getContext('2d'); g.imageSmoothingEnabled = false;
@@ -531,6 +673,7 @@ function buildGroundTiles(img, gd) {
   for (let k = 0; k <= N; k++) { g.fillRect(0, k * T - 1, S, 2); g.fillRect(k * T - 1, 0, 2, S); }
   scatterDecor(g, T, N, gd);
   g.fillStyle = gd ? gd.tint : 'rgba(10,8,18,0.5)'; g.fillRect(0, 0, S, S);
+  groundTexture(g, S, wi);
   groundPatches(g, S);
   return cvs;
 }
@@ -543,9 +686,11 @@ function tileGround(cvs, camX, camY) {
 }
 function drawGround(camX, camY) {
   const w = G.wave, i = waveIdx();
-  tileGround(groundFor(i), camX, camY);
+  tileGround(groundFor(i), camX, camY); drawLand(camX, camY, i, 1);
   if (w.phase === 'rest' && i + 1 < WAVE_DEFS.length) { // nghỉ giữa đợt: nền đợt sau hiện dần
-    ctx.globalAlpha = clamp(w.t / CFG.restTime, 0, 1); tileGround(groundFor(i + 1), camX, camY); ctx.globalAlpha = 1;
+    const k = clamp(w.t / CFG.restTime, 0, 1);
+    ctx.globalAlpha = k; tileGround(groundFor(i + 1), camX, camY); ctx.globalAlpha = 1;   // phủ luôn cả cụm cảnh cũ
+    drawLand(camX, camY, i + 1, k);
   }
 }
 
@@ -1293,7 +1438,7 @@ function renderAttract(dt) {
   }
   const camX = snapPx(cx - VW / 2), camY = snapPx(cy - VH / 2);
   ctx.setTransform(ZOOM, 0, 0, ZOOM, -camX * ZOOM, -camY * ZOOM);
-  tileGround(groundFor(0), camX, camY);
+  tileGround(groundFor(0), camX, camY); drawLand(camX, camY, 0, 1);
   const pd = WAVE_DEFS[0].props, PC = CFG.props;
   if (pd && lightOn()) {   // menu không có lightmap: đèn thế giới là quầng cộng sáng nhẹ
     const r = PC.r * pd.k; ctx.globalCompositeOperation = 'lighter';
